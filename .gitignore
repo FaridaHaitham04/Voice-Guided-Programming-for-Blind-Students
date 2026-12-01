@@ -1,14 +1,27 @@
-node_modules
-dist
+
+# Frontend
+node_modules/
+dist/
+
+# General
 .DS_Store
 *.local
 
-# Python
+# Python virtual environments
+.venv/
+venv/
+backend/venv/
+
+# Python cache
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
-backend/venv/
-backend/.env
-backend/voices/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Backend generated files
+backend/voices/

@@ -1,19 +1,29 @@
+
 # Core web framework and ASGI server
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 
-# Ollama Python client – used by the tutor endpoint (qwen2.5-coder:1.5b)
+# Ollama Python client – used by the tutor endpoint
 ollama>=0.3.0
 
-# Data validation (FastAPI already pulls this in, listed explicitly for clarity)
+# Data validation
 pydantic>=2.7.0
 
-# Loads .env files into os.environ so the app works without system-level env setup
+# Environment variables
 python-dotenv>=1.0.0
 
-# Needed by FastAPI UploadFile for /api/stt microphone audio uploads
+# File uploads for speech-to-text
 python-multipart>=0.0.9
 
-# Local open-source Speech-to-Text & Text-to-Speech engines:
+# Speech-to-Text and Text-to-Speech
 faster-whisper>=1.1.0
 piper-tts>=1.2.0
+
+# SQL Server database connection
+pyodbc>=5.5.0
+
+# Password hashing
+pwdlib[argon2]>=0.4.2
+
+# JWT authentication
+PyJWT>=2.15.1

@@ -25,7 +25,14 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
+import jwt
+import pyodbc
 
+from datetime import datetime, timedelta, timezone
+from pwdlib import PasswordHash
+from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from database import get_connection
 from app.lessons_data import get_all_lessons, get_lesson_audio_path, get_lesson_by_id
 from app.tutor_context import build_messages, clean_for_speech, pop_complete_sentences
 from app.voice import (
@@ -37,6 +44,16 @@ from app.voice import (
 # Load environment variables from backend/.env (falls back gracefully if
 # the file is absent, e.g. in CI where vars are injected another way).
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
+if not JWT_SECRET_KEY:
+    raise RuntimeError("JWT_SECRET_KEY is missing from .env")
+
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
+
+password_hash = PasswordHash.recommended()
+security = HTTPBearer()
 
 DEFAULT_TUTOR_MODEL = "qwen2.5-coder:1.5b"
 _force_cpu_mode: bool = False
@@ -46,6 +63,222 @@ app = FastAPI(
     version="0.2.0",
     description="Voice-guided Python tutoring backend powered by Ollama, Whisper, and Piper TTS.",
 )
+
+# --- Authentication and Code Drafts ---------------------------------------
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class DraftRequest(BaseModel):
+    file_id: str = Field(min_length=1, max_length=100)
+    code_content: str
+
+
+def create_access_token(student_id: int, email: str) -> str:
+    expires = datetime.now(timezone.utc) + timedelta(
+        minutes=JWT_EXPIRE_MINUTES
+    )
+
+    payload = {
+        "sub": str(student_id),
+        "email": email,
+        "exp": expires,
+    }
+
+    return jwt.encode(
+        payload,
+        JWT_SECRET_KEY,
+        algorithm=JWT_ALGORITHM
+    )
+
+
+def get_current_student(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> dict:
+    token = credentials.credentials
+
+    try:
+        payload = jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM],
+        )
+
+        return {
+            "student_id": int(payload["sub"]),
+            "email": payload["email"],
+        }
+
+    except (jwt.InvalidTokenError, KeyError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired login token."
+        )
+
+
+@app.post("/api/auth/register", tags=["authentication"])
+def register_student(request: RegisterRequest):
+    name = request.name.strip()
+    email = request.email.strip().lower()
+
+    if not name or not email:
+        raise HTTPException(status_code=400, detail="Name and email are required.")
+
+    hashed_password = password_hash.hash(request.password)
+
+    try:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+
+            cursor.execute(
+                """
+                INSERT INTO Students (Name, Email, PasswordHash)
+                OUTPUT INSERTED.StudentID
+                VALUES (?, ?, ?)
+                """,
+                name,
+                email,
+                hashed_password,
+            )
+
+            student_id = cursor.fetchone()[0]
+            conn.commit()
+
+    except pyodbc.IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists."
+        )
+
+    token = create_access_token(student_id, email)
+
+    return {
+        "message": "Account created successfully.",
+        "access_token": token,
+        "token_type": "bearer",
+        "student": {
+            "student_id": student_id,
+            "name": name,
+            "email": email,
+        },
+    }
+
+
+@app.post("/api/auth/login", tags=["authentication"])
+def login_student(request: LoginRequest):
+    email = request.email.strip().lower()
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            SELECT StudentID, Name, Email, PasswordHash
+            FROM Students
+            WHERE Email = ?
+            """,
+            email,
+        )
+
+        student = cursor.fetchone()
+
+    if not student or not password_hash.verify(
+        request.password, student.PasswordHash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password."
+        )
+
+    token = create_access_token(student.StudentID, student.Email)
+
+    return {
+        "message": "Login successful.",
+        "access_token": token,
+        "token_type": "bearer",
+        "student": {
+            "student_id": student.StudentID,
+            "name": student.Name,
+            "email": student.Email,
+        },
+    }
+
+
+@app.post("/api/drafts", tags=["drafts"])
+def save_code_draft(
+    request: DraftRequest,
+    student: dict = Depends(get_current_student),
+):
+    with get_connection() as conn:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            UPDATE CodeDrafts
+            SET CodeContent = ?, UpdatedAt = SYSDATETIME()
+            WHERE StudentID = ? AND FileID = ?
+            """,
+            request.code_content,
+            student["student_id"],
+            request.file_id,
+        )
+
+        if cursor.rowcount == 0:
+            cursor.execute(
+                """
+                INSERT INTO CodeDrafts
+                    (StudentID, FileID, CodeContent)
+                VALUES (?, ?, ?)
+                """,
+                student["student_id"],
+                request.file_id,
+                request.code_content,
+            )
+
+        conn.commit()
+
+    return {"message": "Draft saved successfully."}
+
+
+@app.get("/api/drafts/{file_id}", tags=["drafts"])
+def load_code_draft(
+    file_id: str,
+    student: dict = Depends(get_current_student),
+):
+    with get_connection() as conn:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            SELECT CodeContent, UpdatedAt
+            FROM CodeDrafts
+            WHERE StudentID = ? AND FileID = ?
+            """,
+            student["student_id"],
+            file_id,
+        )
+
+        draft = cursor.fetchone()
+
+    if not draft:
+        return {
+            "file_id": file_id,
+            "code_content": None,
+        }
+
+    return {
+        "file_id": file_id,
+        "code_content": draft.CodeContent,
+        "updated_at": draft.UpdatedAt.isoformat(),
+    }
 
 # --- CORS ------------------------------------------------------------------ #
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
