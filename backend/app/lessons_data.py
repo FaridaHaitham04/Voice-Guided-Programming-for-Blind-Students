@@ -19,11 +19,6 @@ _FRONTEND_LESSONS_JSON_PATH = _PROJECT_ROOT / "src" / "data" / "lessonsData.json
 _BACKEND_LESSONS_JSON_PATH = _APP_DIR / "lessons_data.json"
 _LESSONS_AUDIO_DIR = _PROJECT_ROOT / "public" / "audio" / "lessons"
 
-PRACTICE_FILES: dict[str, str] = {
-    "trial.py": '# Practice in this file\nprint("hello")\n',
-    "test.py": "# Quick test\nprint(1 + 1)\n",
-}
-
 
 def _load_lessons_data() -> list[dict]:
     source = (

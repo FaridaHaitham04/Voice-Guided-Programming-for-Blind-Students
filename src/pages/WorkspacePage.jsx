@@ -17,8 +17,6 @@ const SPEECH_RATE_PRESETS = {
 
 const INITIAL_FILES = {
   ...Object.fromEntries(DEFAULT_LESSONS.map((l) => [l.file, l.starter_code])),
-  "trial.py": '# Practice in this file\nprint("hello")\n',
-  "test.py": "# Quick test\nprint(1 + 1)\n",
 };
 
 const INITIAL_CHAT = [
@@ -33,7 +31,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   const [lessons, setLessons] = useState(DEFAULT_LESSONS);
   const [files, setFiles] = useState(INITIAL_FILES);
   const [activeFile, setActiveFile] = useState(DEFAULT_LESSONS[0].file);
-  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file, "trial.py"]);
+  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file]);
   const [activeLesson, setActiveLesson] = useState(DEFAULT_LESSONS[0].id);
   const [expandedModules, setExpandedModules] = useState({ "lesson-1": true });
   const [lessonViewerOpen, setLessonViewerOpen] = useState(true);
@@ -597,25 +595,6 @@ export default function WorkspacePage({ user, onSignOut }) {
     setAnnounce(`Opened ${lesson.title}. ${lesson.summary}`);
   }
 
-  function focusAndSpeakLine(item) {
-    setCursorLine(item.line);
-
-    if (editorRef.current) {
-      const linesArr = code.split("\n");
-      let charOffset = 0;
-
-      for (let i = 0; i < Math.min(item.line - 1, linesArr.length); i += 1) {
-        charOffset += linesArr[i].length + 1;
-      }
-
-      editorRef.current.focus();
-      editorRef.current.setSelectionRange(charOffset, charOffset);
-    }
-
-    setAnnounce(item.explanation);
-    speakText(item.explanation);
-  }
-
   function updateCode(next) {
     setFiles((current) => ({
       ...current,
@@ -1120,25 +1099,6 @@ export default function WorkspacePage({ user, onSignOut }) {
               );
             })}
           </div>
-
-          <p className="nav-label practice-label">Practice</p>
-
-          <ul className="practice-list">
-            {["trial.py", "test.py"].map((name) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  className={
-                    activeFile === name ? "is-active" : undefined
-                  }
-                  onClick={() => openFile(name)}
-                >
-                  <span className="tiny-dot" aria-hidden="true" />
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
         </nav>
 
         <section
@@ -1260,19 +1220,6 @@ export default function WorkspacePage({ user, onSignOut }) {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={lessonTab === "walkthrough"}
-                  aria-controls="lesson-tabpanel"
-                  className={`lesson-subtab${
-                    lessonTab === "walkthrough" ? " is-active" : ""
-                  }`}
-                  onClick={() => setLessonTab("walkthrough")}
-                >
-                  Line-by-Line Code Guide
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
                   aria-selected={lessonTab === "practice"}
                   aria-controls="lesson-tabpanel"
                   className={`lesson-subtab${
@@ -1307,41 +1254,6 @@ export default function WorkspacePage({ user, onSignOut }) {
                         </p>
                       ))}
                   </div>
-                )}
-
-                {lessonTab === "walkthrough" && (
-                  <ul className="walkthrough-list">
-                    {(currentLesson.code_walkthrough || []).map(
-                      (item) => (
-                        <li key={item.line}>
-                          <button
-                            type="button"
-                            className={`walkthrough-item${
-                              cursorLine === item.line &&
-                              activeFile === currentLesson.file
-                                ? " is-current"
-                                : ""
-                            }`}
-                            onClick={() =>
-                              focusAndSpeakLine(item)
-                            }
-                          >
-                            <span className="walkthrough-line-badge">
-                              Line {item.line}
-                            </span>
-
-                            <code className="walkthrough-code">
-                              {item.code}
-                            </code>
-
-                            <span className="walkthrough-desc">
-                              {item.explanation}
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    )}
-                  </ul>
                 )}
 
                 {lessonTab === "practice" && (
