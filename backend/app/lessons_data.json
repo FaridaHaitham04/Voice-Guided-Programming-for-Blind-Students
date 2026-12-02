@@ -1,5 +1,43 @@
 [
   {
+    "id": "getting-started",
+    "module_id": "lesson-0",
+    "module_title": "Lesson 0 · Getting Started",
+    "title": "Welcome to BlindCode",
+    "subtitle": "Website Navigation Tutorial",
+    "file": "getting_started.py",
+    "audio_url": "/audio/lessons/getting-started.wav",
+    "duration_label": "Tutorial",
+    "summary": "Learn how to navigate BlindCode, write and run Python code, and interact with the AI tutor using your voice.",
+    "script": [
+      "Welcome to BlindCode! This tutorial will help you understand how to use the website.",
+      "You can navigate between lessons using the lessons section. Select a lesson to open its explanation and practice activity.",
+      "The code editor is where you write and edit Python code. You can move through your code using your keyboard.",
+      "When you are ready, activate the Run button to execute your code. The result will appear in the Output panel.",
+      "You can ask the AI tutor questions whenever you need help understanding a concept or fixing your code.",
+      "You can also interact using your voice. Press the Space key to activate the speaking feature, then say your question. Listen to the tutor's spoken response.",
+      "Your code drafts are saved to your account, so you can continue your work after signing in again.",
+      "You are now ready to explore BlindCode. Enjoy learning Python!"
+    ],
+    "concept_explanation": "Welcome to BlindCode! This tutorial explains how to navigate the website, select lessons, use the code editor, run Python code, read the Output panel, interact with the AI tutor, use voice controls, and save your work.",
+    "objectives": [
+      "Navigate between lessons.",
+      "Understand how to use the code editor and Output panel.",
+      "Run Python code.",
+      "Ask the AI tutor questions.",
+      "Use voice interaction.",
+      "Understand how code drafts are saved."
+    ],
+    "code_walkthrough": [],
+    "practice_prompt": "Explore the website and try opening a lesson, writing code, and running it.",
+    "starter_code": "# Welcome to BlindCode!\nprint('Hello, BlindCode!')\n",
+    "default_output": [
+      "Hello, BlindCode!"
+    ],
+    "assessments": []
+  },
+  
+  {
     "id": "for-loop",
     "module_id": "lesson-1",
     "module_title": "Lesson 1 · Loops",

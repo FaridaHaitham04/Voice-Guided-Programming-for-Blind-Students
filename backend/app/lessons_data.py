@@ -21,13 +21,23 @@ _LESSONS_AUDIO_DIR = _PROJECT_ROOT / "public" / "audio" / "lessons"
 
 
 def _load_lessons_data() -> list[dict]:
+    print("Project root:", _PROJECT_ROOT)
+    print("Frontend JSON:", _FRONTEND_LESSONS_JSON_PATH)
+    print("Frontend JSON exists:", _FRONTEND_LESSONS_JSON_PATH.is_file())
+
     source = (
         _FRONTEND_LESSONS_JSON_PATH
         if _FRONTEND_LESSONS_JSON_PATH.is_file()
         else _BACKEND_LESSONS_JSON_PATH
     )
-    return json.loads(source.read_text(encoding="utf-8"))
 
+    print("Loading lessons from:", source)
+
+    data = json.loads(source.read_text(encoding="utf-8"))
+
+    print("Loaded lesson IDs:", [lesson["id"] for lesson in data])
+
+    return data
 
 LESSONS_DATA: list[dict] = _load_lessons_data()
 
