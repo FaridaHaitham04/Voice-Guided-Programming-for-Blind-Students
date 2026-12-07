@@ -937,3 +937,94 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Vision app-wide hands-free controls */
+.vision-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.listen-pill.is-standby {
+  border-color: #2f8f73;
+  color: #6ee7b7;
+}
+
+.listen-pill.is-standby .listen-dot {
+  background: #2f8f73;
+  box-shadow: 0 0 0 4px rgba(47, 143, 115, 0.22);
+}
+
+.listen-pill.is-listening,
+.listen-pill.is-on {
+  border-color: #ff5252;
+  color: #ff8a8a;
+}
+
+.listen-pill.is-listening .listen-dot,
+.listen-pill.is-on .listen-dot {
+  background: #ff5252;
+  box-shadow: 0 0 8px #ff5252;
+  animation: pulse 1s infinite;
+}
+
+.listen-pill.is-processing,
+.listen-pill.is-speaking {
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+.listen-pill.is-processing .listen-dot,
+.listen-pill.is-speaking .listen-dot {
+  background: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.22);
+}
+
+.vision-toggle-btn,
+.vision-talk-btn,
+.vision-stop-btn {
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #3a4154;
+  background: #1b1e28;
+  color: #e8eaf2;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.vision-toggle-btn:hover:not(:disabled),
+.vision-talk-btn:hover:not(:disabled) {
+  border-color: #e8a317;
+  color: #f5d48a;
+}
+
+.vision-toggle-btn.is-active {
+  background: rgba(47, 143, 115, 0.18);
+  border-color: #2f8f73;
+  color: #6ee7b7;
+}
+
+.vision-talk-btn.is-listening {
+  border-color: #ff5252;
+  color: #ff8a8a;
+  background: rgba(255, 82, 82, 0.12);
+}
+
+.vision-stop-btn {
+  border-color: #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.vision-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vision-mic-error {
+  font-size: 0.78rem;
+  color: #fca5a5;
+}

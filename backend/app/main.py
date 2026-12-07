@@ -32,7 +32,12 @@ from datetime import datetime, timedelta, timezone
 from pwdlib import PasswordHash
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from database import get_connection
+from database import check_db_health, get_connection
+from app.action_router import (
+    AssistantRouteRequest,
+    AssistantRouteResponse,
+    route_utterance,
+)
 from app.lessons_data import get_all_lessons, get_lesson_audio_path, get_lesson_by_id
 from app.tutor_context import build_messages, clean_for_speech, pop_complete_sentences
 from app.voice import (
@@ -299,12 +304,14 @@ def health() -> dict:
     """
     Liveness check.
 
-    Returns status, configured tutor model, and open-source STT/TTS readiness.
+    Returns status, configured tutor model, open-source STT/TTS readiness,
+    and SQL Server database connectivity status.
     """
     return {
         "status": "ok",
         "tutor_model": os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL),
         "voice": get_voice_capabilities(),
+        "database": check_db_health(),
     }
 
 
@@ -352,6 +359,29 @@ def get_lesson_audio(lesson_id: str):
         raise HTTPException(status_code=501, detail=str(e)) from e
 
     return Response(content=wav_bytes, media_type="audio/wav")
+
+
+# --- App-Wide Assistant Action Router ------------------------------------- #
+
+
+@app.post("/api/assistant/route", response_model=AssistantRouteResponse, tags=["assistant"])
+def route_assistant_command(request: AssistantRouteRequest) -> AssistantRouteResponse:
+    """
+    Route a student's spoken utterance (from "Hey, Vision" or manual voice)
+    into one or more structured app actions or a tutor Q&A turn.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
+    return route_utterance(
+        request,
+        client_factory=get_ollama_client,
+        model=selected_model,
+        chat_fn=_chat_sync_with_fallback,
+        is_qwen3_fn=is_qwen3,
+        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+        num_gpu=num_gpu,
+    )
 
 
 # --- Tutor Endpoints ------------------------------------------------------- #
@@ -804,3 +834,26 @@ def text_to_speech(request: TtsRequest) -> Response:
         raise HTTPException(status_code=501, detail=str(e)) from e
 
     return Response(content=wav_bytes, media_type="audio/wav")
+
+
+# --- App-Wide Assistant Action Router ------------------------------------- #
+
+
+@app.post("/api/assistant/route", response_model=AssistantRouteResponse, tags=["assistant"])
+def route_assistant_command(request: AssistantRouteRequest) -> AssistantRouteResponse:
+    """
+    Route a student's spoken utterance (from "Hey, Vision" or manual voice)
+    into one or more structured app actions or a tutor Q&A turn.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
+    return route_utterance(
+        request,
+        client_factory=get_ollama_client,
+        model=selected_model,
+        chat_fn=_chat_sync_with_fallback,
+        is_qwen3_fn=is_qwen3,
+        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+        num_gpu=num_gpu,
+    )

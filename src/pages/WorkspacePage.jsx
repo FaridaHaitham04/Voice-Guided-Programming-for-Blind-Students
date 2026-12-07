@@ -2,18 +2,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import LessonAudioPlayer from "../components/LessonAudioPlayer.jsx";
 import MicIcon from "../components/MicIcon.jsx";
+import VisionBar from "../components/VisionBar.jsx";
 import DEFAULT_LESSONS from "../data/lessonsData.json";
 import { highlightPython } from "../utils/highlightPython.js";
 import { runSimplePython } from "../utils/runPython.js";
+import {
+  API_BASE,
+  SPEECH_RATE_PRESETS,
+  useVoiceActions,
+  useVoiceAssistant,
+} from "../voice/VoiceAssistantContext.jsx";
 import "./workspace.css";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
-
-const SPEECH_RATE_PRESETS = {
-  slow: { label: "Slow (Clear)", lengthScale: 1.42, browserRate: 0.75 },
-  calm: { label: "Calm (Default)", lengthScale: 1.28, browserRate: 0.85 },
-  normal: { label: "Normal", lengthScale: 1.1, browserRate: 0.95 },
-};
+function describeIndentForSpeech(lineText) {
+  const leading = lineText.match(/^[ \t]*/)?.[0] || "";
+  const spaces = leading.replace(/\t/g, "    ").length;
+  const trimmed = lineText.trim();
+  if (!trimmed) return "blank line";
+  if (spaces > 0) return `indented ${spaces} spaces, ${trimmed}`;
+  return trimmed;
+}
 
 const INITIAL_FILES = {
   ...Object.fromEntries(DEFAULT_LESSONS.map((l) => [l.file, l.starter_code])),
@@ -43,35 +51,38 @@ export default function WorkspacePage({ user, onSignOut }) {
     DEFAULT_LESSONS[0].default_output || ["1", "2", "3", "4", "5"]
   );
   const [chat, setChat] = useState(INITIAL_CHAT);
-  const [listening, setListening] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
-  const [announce, setAnnounce] = useState(`Opened ${DEFAULT_LESSONS[0].title}.`);
   const [tutorInput, setTutorInput] = useState("");
-  const [voiceCapabilities, setVoiceCapabilities] = useState({
-    faster_whisper_available: false,
-    piper_available: false,
-  });
-  const [speechRate, setSpeechRate] = useState("calm");
+  const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
+
+  const {
+    speechRate,
+    setSpeechRate,
+    assistantState,
+    setAnnounce,
+    speakText,
+    enqueueSpeechSentence,
+    cancelSpeech,
+    repeatLastSpoken,
+    interruptAll,
+    registerInterrupter,
+    processVoiceUtterance,
+    startCommandCapture,
+  } = useVoiceAssistant();
+
+  const listening = assistantState === "listening";
 
   // Draft saving and restoring
   const [dirtyFiles, setDirtyFiles] = useState({});
   const [draftLoadedFor, setDraftLoadedFor] = useState(null);
 
   const editorRef = useRef(null);
+  const lessonAudioRef = useRef(null);
+  const tutorAbortRef = useRef(null);
   const draftSaveTimerRef = useRef(null);
   const draftRequestIdRef = useRef(0);
   const draftSaveQueueRef = useRef(Promise.resolve());
   const chatEndRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef(null);
-  const speechEpochRef = useRef(0);
-  const speechPauseTimerRef = useRef(null);
-  const speechRateRef = useRef("calm");
-  const speechQueueRef = useRef([]);
-  const isSpeakingQueueRef = useRef(false);
 
   const code = files[activeFile] ?? "";
 
@@ -298,11 +309,11 @@ export default function WorkspacePage({ user, onSignOut }) {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat]);
 
-  // Sync structured lessons and backend voice capabilities on mount.
+  // Sync structured lessons on mount.
   useEffect(() => {
     let active = true;
 
-    async function syncBackend() {
+    async function syncLessons() {
       try {
         const res = await fetch(`${API_BASE}/api/lessons`);
 
@@ -316,202 +327,27 @@ export default function WorkspacePage({ user, onSignOut }) {
       } catch {
         // Offline mode keeps DEFAULT_LESSONS.
       }
-
-      try {
-        const res = await fetch(`${API_BASE}/api/health`);
-
-        if (res.ok) {
-          const data = await res.json();
-
-          if (active && data?.voice) {
-            setVoiceCapabilities(data.voice);
-          }
-        }
-      } catch {
-        // Browser Web Speech remains available as fallback.
-      }
     }
 
-    syncBackend();
+    syncLessons();
 
     return () => {
       active = false;
     };
   }, []);
 
-  function cancelSpeech() {
-    speechEpochRef.current += 1;
-    speechQueueRef.current = [];
-    isSpeakingQueueRef.current = false;
-
-    if (speechPauseTimerRef.current) {
-      clearTimeout(speechPauseTimerRef.current);
-      speechPauseTimerRef.current = null;
-    }
-
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current = null;
-    }
-
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-  }
-
-  function scheduleNextSentence(epoch, onFinished) {
-    if (speechEpochRef.current !== epoch) return;
-
-    if (speechQueueRef.current.length === 0) {
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    speechPauseTimerRef.current = setTimeout(() => {
-      speechPauseTimerRef.current = null;
-
-      if (speechEpochRef.current === epoch) {
-        pumpSpeechQueue(onFinished);
+  // Register global interruption handler so "Hey, Vision" or Escape stops
+  // lesson playback and any streaming tutor request immediately.
+  useEffect(() => {
+    return registerInterrupter(() => {
+      lessonAudioRef.current?.pause();
+      if (tutorAbortRef.current) {
+        tutorAbortRef.current.abort();
+        tutorAbortRef.current = null;
+        setIsThinking(false);
       }
-    }, 250);
-  }
-
-  function pickPreferredEnglishVoice(voices) {
-    if (!Array.isArray(voices) || voices.length === 0) return null;
-
-    const enVoices = voices.filter(
-      (v) => v.lang && v.lang.toLowerCase().startsWith("en")
-    );
-
-    return (
-      enVoices.find((v) => /natural|neural|google|aria|jenny|guy/i.test(v.name)) ||
-      enVoices[0] ||
-      null
-    );
-  }
-
-  function speakWithBrowser(text, epoch, onFinished) {
-    if (typeof window === "undefined" || !window.speechSynthesis) {
-      speechQueueRef.current = [];
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    const preset =
-      SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm;
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = preset.browserRate;
-
-    const preferred = pickPreferredEnglishVoice(
-      window.speechSynthesis.getVoices()
-    );
-
-    if (preferred) {
-      utterance.voice = preferred;
-    }
-
-    const next = () => scheduleNextSentence(epoch, onFinished);
-
-    utterance.onend = next;
-    utterance.onerror = next;
-
-    window.speechSynthesis.speak(utterance);
-  }
-
-  async function pumpSpeechQueue(onFinished) {
-    if (speechQueueRef.current.length === 0) {
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    const epoch = speechEpochRef.current;
-    isSpeakingQueueRef.current = true;
-
-    const nextText = speechQueueRef.current.shift();
-
-    const preset =
-      SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm;
-
-    if (voiceCapabilities.piper_available) {
-      try {
-        const res = await fetch(`${API_BASE}/api/tts`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: nextText,
-            length_scale: preset.lengthScale,
-          }),
-        });
-
-        if (speechEpochRef.current !== epoch) return;
-
-        if (res.ok) {
-          const blob = await res.blob();
-
-          if (speechEpochRef.current !== epoch) return;
-
-          const url = URL.createObjectURL(blob);
-          audioUrlRef.current = url;
-
-          const audio = new Audio(url);
-          audioRef.current = audio;
-
-          const finishClip = () => {
-            if (audioUrlRef.current === url) {
-              URL.revokeObjectURL(url);
-              audioUrlRef.current = null;
-            }
-
-            if (audioRef.current === audio) {
-              audioRef.current = null;
-            }
-
-            scheduleNextSentence(epoch, onFinished);
-          };
-
-          audio.onended = finishClip;
-          audio.onerror = finishClip;
-
-          await audio.play();
-          return;
-        }
-      } catch {
-        if (speechEpochRef.current !== epoch) return;
-      }
-    }
-
-    speakWithBrowser(nextText, epoch, onFinished);
-  }
-
-  function speakText(text, onFinished) {
-    if (!text) return;
-
-    cancelSpeech();
-    speechQueueRef.current.push(text);
-    pumpSpeechQueue(onFinished);
-  }
-
-  function enqueueSpeechSentence(sentence) {
-    const clean = (sentence || "").trim();
-
-    if (!clean) return;
-
-    speechQueueRef.current.push(clean);
-
-    if (!isSpeakingQueueRef.current) {
-      pumpSpeechQueue();
-    }
-  }
+    });
+  }, [registerInterrupter]);
 
   function computeOutputForFile(fileName, sourceText) {
     const result = runSimplePython(sourceText);
@@ -613,9 +449,10 @@ export default function WorkspacePage({ user, onSignOut }) {
 
   function runCode() {
     const result = runSimplePython(files[activeFile] ?? "");
-
-    setOutput(result.length ? result : ["(no output)"]);
+    const nextOutput = result.length ? result : ["(no output)"];
+    setOutput(nextOutput);
     setAnnounce(`Ran ${activeFile}. ${result.length} output lines.`);
+    return nextOutput;
   }
 
   async function askTutor(text) {
@@ -624,6 +461,11 @@ export default function WorkspacePage({ user, onSignOut }) {
     const trimmed = text.trim();
 
     cancelSpeech();
+    if (tutorAbortRef.current) {
+      tutorAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    tutorAbortRef.current = controller;
     setIsThinking(true);
 
     const history = chat.map((m) => ({
@@ -675,6 +517,7 @@ export default function WorkspacePage({ user, onSignOut }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (streamResp.ok && streamResp.body) {
@@ -748,6 +591,7 @@ export default function WorkspacePage({ user, onSignOut }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -765,6 +609,10 @@ export default function WorkspacePage({ user, onSignOut }) {
       setAnnounce(reply);
       speakText(reply);
     } catch (err) {
+      if (err?.name === "AbortError") {
+        updateLastBubble("Stopped.", false);
+        return;
+      }
       const detail =
         err?.message && !/failed to fetch/i.test(err.message)
           ? err.message
@@ -778,6 +626,9 @@ export default function WorkspacePage({ user, onSignOut }) {
       setAnnounce(errorMsg);
       speakText(errorMsg);
     } finally {
+      if (tutorAbortRef.current === controller) {
+        tutorAbortRef.current = null;
+      }
       setIsThinking(false);
     }
   }
@@ -789,187 +640,201 @@ export default function WorkspacePage({ user, onSignOut }) {
 
     const text = tutorInput;
     setTutorInput("");
-    askTutor(text);
+    processVoiceUtterance(text);
   }
 
-  async function listenWithWhisper() {
-    if (listening && mediaRecorderRef.current) {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {}
-
-      setListening(false);
-      return;
-    }
-
-    cancelSpeech();
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-
-      const recorder = new MediaRecorder(stream);
-
-      mediaRecorderRef.current = recorder;
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+  // Register every workspace feature with the app-wide "Hey, Vision" router.
+  useVoiceActions(
+    {
+      "audio.play": async () => {
+        const ok = await lessonAudioRef.current?.play();
+        return ok ? "" : "Lesson audio could not start.";
+      },
+      "audio.pause": () => {
+        lessonAudioRef.current?.pause();
+        return "Paused lesson recording.";
+      },
+      "audio.stop": () => {
+        lessonAudioRef.current?.stop();
+        return "";
+      },
+      "audio.replay": async () => {
+        const ok = await lessonAudioRef.current?.replay();
+        return ok ? `Replaying ${currentLesson?.title || "lesson"}.` : "Could not replay lesson audio.";
+      },
+      "audio.seek_relative": ({ seconds = 15 } = {}) => {
+        const delta = Number(seconds) || 15;
+        lessonAudioRef.current?.seekRelative(delta);
+        return delta < 0
+          ? `Rewound ${Math.abs(delta)} seconds.`
+          : `Skipped forward ${delta} seconds.`;
+      },
+      "audio.set_speed": ({ rate = 1 } = {}) => {
+        const chosen = lessonAudioRef.current?.setSpeed(rate);
+        return `Lesson audio speed set to ${chosen || rate}x.`;
+      },
+      "audio.mute": () => {
+        lessonAudioRef.current?.setMuted(true);
+        return "Lesson audio muted.";
+      },
+      "audio.unmute": () => {
+        lessonAudioRef.current?.setMuted(false);
+        return "Lesson audio unmuted.";
+      },
+      "lesson.next": () => {
+        if (!nextLesson) {
+          return "You are already on the last lesson.";
         }
-      };
-
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        setListening(false);
-
-        const audioBlob = new Blob(audioChunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
-        });
-
-        if (!audioBlob.size) return;
-
-        setAnnounce("Transcribing your voice with Whisper...");
-
-        const formData = new FormData();
-        formData.append("file", audioBlob, "recording.webm");
-
+        selectLesson(nextLesson);
+        return `Moved to ${nextLesson.title}.`;
+      },
+      "lesson.previous": () => {
+        if (currentLessonIndex <= 0) {
+          return "You are already on the first lesson.";
+        }
+        const prevLesson = lessons[currentLessonIndex - 1];
+        selectLesson(prevLesson);
+        return `Moved back to ${prevLesson.title}.`;
+      },
+      "lesson.open": ({ lesson_id } = {}) => {
+        const found = lessons.find((l) => l.id === lesson_id);
+        if (!found) {
+          return "I could not find that lesson.";
+        }
+        selectLesson(found);
+        return `Opened ${found.title}.`;
+      },
+      "lesson.list": () => {
+        const titles = lessons.map((l) => l.title).join(", ");
+        return `Available lessons are: ${titles}.`;
+      },
+      "lesson.where_am_i": () => {
+        const tabLabel = lessonTab === "practice" ? "Practice Task and Code Editor" : "Lesson Script";
+        return `You are on ${currentLesson?.title || "a lesson"}, viewing the ${tabLabel}, in file ${activeFile}, cursor on line ${cursorLine}.`;
+      },
+      "tab.practice": () => {
+        if (isGettingStartedLesson) {
+          const firstCoding = lessons.find((l) => l.id !== "getting-started");
+          if (firstCoding) {
+            selectLesson(firstCoding);
+            setLessonTab("practice");
+            return `Opened ${firstCoding.title} practice task and code editor.`;
+          }
+          return "The Getting Started tutorial does not have a practice editor.";
+        }
+        setLessonTab("practice");
+        return `Switched to practice task for ${currentLesson?.title || "this lesson"}.`;
+      },
+      "tab.script": () => {
+        setLessonTab("script");
+        return `Switched to the lesson script for ${currentLesson?.title || "this lesson"}.`;
+      },
+      "file.open": ({ file_name } = {}) => {
+        if (!file_name || !(file_name in files)) {
+          return `File ${file_name || ""} was not found.`;
+        }
+        openFile(file_name);
+        if (!isGettingStartedLesson) {
+          setLessonTab("practice");
+        }
+        return `Opened ${file_name}.`;
+      },
+      "editor.focus": () => {
+        if (!isGettingStartedLesson) {
+          setLessonTab("practice");
+        }
+        setTimeout(() => editorRef.current?.focus(), 60);
+        return `Focused the code editor for ${activeFile} on line ${cursorLine}.`;
+      },
+      "code.run": () => {
+        const linesOut = runCode();
+        if (linesOut.length === 1 && linesOut[0] === "(no output)") {
+          return `Ran ${activeFile}. There was no output.`;
+        }
+        return `Ran ${activeFile}. Output is: ${linesOut.join(", ")}.`;
+      },
+      "code.read_output": () => {
+        if (!output || output.length === 0 || (output.length === 1 && output[0] === "(no output)")) {
+          return "There is no output yet.";
+        }
+        return `The output is: ${output.join(", ")}.`;
+      },
+      "code.read_line": ({ line = cursorLine } = {}) => {
+        const codeLines = (code || "").split("\n");
+        const idx = Math.max(1, Number(line) || cursorLine);
+        if (idx > codeLines.length) {
+          return `Line ${idx} does not exist. ${activeFile} has ${codeLines.length} lines.`;
+        }
+        return `Line ${idx} is ${describeIndentForSpeech(codeLines[idx - 1])}.`;
+      },
+      "code.read_all": () => {
+        const codeLines = (code || "").trimEnd().split("\n");
+        if (!codeLines.length || (codeLines.length === 1 && !codeLines[0])) {
+          return `${activeFile} is empty.`;
+        }
+        return codeLines
+          .map((text, idx) => `Line ${idx + 1}: ${describeIndentForSpeech(text)}`)
+          .join(". ");
+      },
+      "code.save": async () => {
         try {
-          const res = await fetch(`${API_BASE}/api/stt`, {
-            method: "POST",
-            body: formData,
-          });
-
-          if (!res.ok) {
-            const errData = await res.json().catch(() => null);
-
-            throw new Error(
-              errData?.detail || `STT returned ${res.status}`
-            );
-          }
-
-          const data = await res.json();
-          const transcript = (data.text || "").trim();
-
-          if (transcript) {
-            askTutor(transcript);
-          } else {
-            const msg =
-              "I did not hear any speech in that recording. Please try again.";
-
-            setAnnounce(msg);
-            speakText(msg);
-          }
-        } catch (err) {
-          const msg =
-            err?.message && !/failed to fetch/i.test(err.message)
-              ? `Speech transcription failed: ${err.message}`
-              : "Could not transcribe audio. Check that the backend STT service is running.";
-
-          setAnnounce(msg);
-          speakText(msg);
+          await saveDraft(draftFileId, code);
+          return `Saved your code in ${activeFile}.`;
+        } catch {
+          return "Could not save your draft right now.";
         }
-      };
-
-      recorder.start();
-      setListening(true);
-
-      setAnnounce(
-        "Listening with Whisper. Click again when finished speaking."
-      );
-    } catch {
-      setListening(false);
-      setAnnounce("Microphone access was denied or unavailable.");
-    }
-  }
-
-  function listenToTutor() {
-    if (
-      voiceCapabilities.faster_whisper_available &&
-      navigator.mediaDevices?.getUserMedia &&
-      typeof window.MediaRecorder !== "undefined"
-    ) {
-      listenWithWhisper();
-      return;
-    }
-
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setAnnounce(
-        "Voice questions are not supported in this browser. Type a question instead."
-      );
-      return;
-    }
-
-    if (listening && recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-
-      setListening(false);
-      return;
-    }
-
-    cancelSpeech();
-
-    const recognition = new SpeechRecognition();
-
-    recognitionRef.current = recognition;
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    let handled = false;
-
-    recognition.onstart = () => {
-      setListening(true);
-      setAnnounce("Listening for your question. Speak now.");
-    };
-
-    recognition.onresult = (event) => {
-      if (handled) return;
-
-      const result = event.results[0];
-
-      if (result && result[0]) {
-        const transcript = result[0].transcript.trim();
-
-        if (transcript) {
-          handled = true;
-          setListening(false);
-          askTutor(transcript);
+      },
+      "code.reset": () => {
+        const starter = currentLesson?.starter_code ?? INITIAL_FILES[activeFile] ?? "";
+        updateCode(starter);
+        return `Reset ${activeFile} back to starter code.`;
+      },
+      "tutor.stop": () => {
+        interruptAll();
+      },
+      "tutor.repeat": () => {
+        repeatLastSpoken();
+      },
+      "tutor.set_speed": ({ rate } = {}) => {
+        const resolved = setSpeechRate(rate);
+        return `Tutor voice speed set to ${resolved}.`;
+      },
+      "tutor.teach": () => {
+        askTutor(
+          `Walk me through ${currentLesson?.title || "this lesson"} step by step and give me a small challenge.`
+        );
+      },
+      "tutor.ask": ({ question } = {}) => {
+        if (question) {
+          askTutor(question);
         }
-      }
-    };
-
-    recognition.onerror = (event) => {
-      setListening(false);
-
-      if (event.error !== "no-speech") {
-        setAnnounce(`Voice recognition error: ${event.error}`);
-      }
-    };
-
-    recognition.onend = () => {
-      setListening(false);
-    };
-
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
+      },
+      "app.help": () =>
+        "You can say Hey Vision anytime, then say stop or replay the recording, move to the next lesson, go to practice, run my code, read line 2, or ask any Python question. You can also press Alt+V to talk or Escape to stop.",
+      "auth.signout": () => {
+        interruptAll();
+        onSignOut();
+      },
+    },
+    {
+      view: "workspace",
+      active_lesson_id: currentLesson?.id || activeLesson,
+      active_lesson_title: currentLesson?.title || "",
+      lesson_tab: lessonTab,
+      active_file: activeFile,
+      cursor_line: cursorLine,
+      audio_playing: lessonAudioPlaying,
+      available_lessons: lessons.map((l) => ({
+        id: l.id,
+        title: l.title,
+        module_title: l.module_title || "",
+        file: l.file || "",
+      })),
     }
-  }
+  );
 
   return (
     <div className="workspace">
-      <div className="sr-only" aria-live="polite">
-        {announce}
-      </div>
-
       <header className="app-bar">
         <div className="app-brand">
           <span className="app-mic" aria-hidden="true">
@@ -978,10 +843,7 @@ export default function WorkspacePage({ user, onSignOut }) {
 
           <span className="app-name">BlindCode</span>
 
-          <span className={`listen-pill${listening ? " is-on" : ""}`}>
-            <span className="listen-dot" aria-hidden="true" />
-            {listening ? "Listening" : "Ready"}
-          </span>
+          <VisionBar />
         </div>
 
         <div className="app-actions">
@@ -1159,10 +1021,12 @@ export default function WorkspacePage({ user, onSignOut }) {
               </div>
 
               <LessonAudioPlayer
+                ref={lessonAudioRef}
                 lesson={currentLesson}
                 apiBase={API_BASE}
                 onBeforePlay={cancelSpeech}
                 onAnnounce={setAnnounce}
+                onPlayingChange={setLessonAudioPlaying}
               />
 
               <div
@@ -1329,8 +1193,6 @@ export default function WorkspacePage({ user, onSignOut }) {
               value={speechRate}
               onChange={(e) => {
                 const nextRate = e.target.value;
-
-                speechRateRef.current = nextRate;
                 setSpeechRate(nextRate);
 
                 const label =
@@ -1391,14 +1253,14 @@ export default function WorkspacePage({ user, onSignOut }) {
             className={`speak-tutor${
               listening ? " is-listening" : ""
             }`}
-            onClick={listenToTutor}
+            onClick={startCommandCapture}
             disabled={isThinking}
             aria-label={
               isThinking
                 ? "Tutor is thinking"
                 : listening
                 ? "Stop listening"
-                : "Speak to ask the tutor a question"
+                : "Speak to Vision (Alt+V)"
             }
           >
             <span className="listen-dot" aria-hidden="true" />
@@ -1406,8 +1268,8 @@ export default function WorkspacePage({ user, onSignOut }) {
             {isThinking
               ? "Tutor is thinking..."
               : listening
-              ? "Listening... (click when done)"
-              : "Speak to ask the tutor a question"}
+              ? "Listening... (click or pause when done)"
+              : "Speak to Vision (Alt+V)"}
           </button>
 
           <form

@@ -3,6 +3,7 @@ import { useState } from "react";
 import SignInPage from "./pages/SignInPage.jsx";
 import SignUpPage from "./pages/SignUpPage.jsx";
 import WorkspacePage from "./pages/WorkspacePage.jsx";
+import { VoiceAssistantProvider } from "./voice/VoiceAssistantContext.jsx";
 
 export default function App() {
   const [view, setView] = useState("signin");
@@ -25,31 +26,24 @@ export default function App() {
     setView("signin");
   }
 
-  // Show the student workspace.
+  let screen;
   if (view === "workspace" && user) {
-    return (
-      <WorkspacePage
-        user={user}
-        onSignOut={signOut}
-      />
-    );
-  }
-
-  // Show the registration page.
-  if (view === "signup") {
-    return (
+    screen = <WorkspacePage user={user} onSignOut={signOut} />;
+  } else if (view === "signup") {
+    screen = (
       <SignUpPage
         onBackToSignIn={() => setView("signin")}
         onSignedIn={signIn}
       />
     );
+  } else {
+    screen = (
+      <SignInPage
+        onCreateAccount={() => setView("signup")}
+        onSignedIn={signIn}
+      />
+    );
   }
 
-  // Show the sign-in page by default.
-  return (
-    <SignInPage
-      onCreateAccount={() => setView("signup")}
-      onSignedIn={signIn}
-    />
-  );
+  return <VoiceAssistantProvider>{screen}</VoiceAssistantProvider>;
 }

@@ -178,3 +178,73 @@
 .text-link:hover {
   text-decoration: underline;
 }
+
+.auth-vision-wrap {
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.auth-vision-wrap .vision-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-vision-wrap .listen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #e8a317;
+  color: #e8a317;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.auth-vision-wrap .listen-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8a317;
+}
+
+.auth-vision-wrap .listen-pill.is-standby {
+  border-color: #2f8f73;
+  color: #6ee7b7;
+}
+
+.auth-vision-wrap .listen-pill.is-standby .listen-dot {
+  background: #2f8f73;
+}
+
+.auth-vision-wrap .listen-pill.is-listening {
+  border-color: #ff5252;
+  color: #ff8a8a;
+}
+
+.auth-vision-wrap .listen-pill.is-listening .listen-dot {
+  background: #ff5252;
+}
+
+.auth-vision-wrap .vision-toggle-btn,
+.auth-vision-wrap .vision-talk-btn,
+.auth-vision-wrap .vision-stop-btn {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #3a4154;
+  background: #1b1e28;
+  color: #e8eaf2;
+}
+
+.auth-vision-wrap .vision-toggle-btn.is-active {
+  background: rgba(47, 143, 115, 0.2);
+  border-color: #2f8f73;
+  color: #6ee7b7;
+}

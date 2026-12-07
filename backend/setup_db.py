@@ -1,44 +1,30 @@
 """
-setup_db.py - Initialize the BlindCodeDB SQL Server LocalDB database and tables.
+setup_db.py - Initialize the BlindCodeDB SQL Server database and tables.
 
-Creates the BlindCodeDB database (if it does not exist) on (localdb)\\MSSQLLocalDB
-and ensures the Students and CodeDrafts tables exist.
+Reads database configuration from backend/.env via database.py (or auto-detects
+LocalDB / SQLEXPRESS / SQLEXPRESS01) and ensures the target database and the
+Students and CodeDrafts tables exist.
 """
 
 from __future__ import annotations
 
-import pyodbc
-
-MASTER_CONN_STR = (
-    "DRIVER={ODBC Driver 18 for SQL Server};"
-    "SERVER=(localdb)\\MSSQLLocalDB;"
-    "DATABASE=master;"
-    "Trusted_Connection=yes;"
-    "TrustServerCertificate=yes;"
-)
-
-DB_CONN_STR = (
-    "DRIVER={ODBC Driver 18 for SQL Server};"
-    "SERVER=(localdb)\\MSSQLLocalDB;"
-    "DATABASE=BlindCodeDB;"
-    "Trusted_Connection=yes;"
-    "TrustServerCertificate=yes;"
-)
+from database import get_connection, get_db_name, resolve_db_server
 
 
 def ensure_database() -> None:
-    with pyodbc.connect(MASTER_CONN_STR, autocommit=True) as conn:
+    db_name = get_db_name()
+    with get_connection(database="master", autocommit=True) as conn:
         cursor = conn.cursor()
         cursor.execute(
-            """
-            IF DB_ID(N'BlindCodeDB') IS NULL
-                CREATE DATABASE [BlindCodeDB];
+            f"""
+            IF DB_ID(N'{db_name}') IS NULL
+                CREATE DATABASE [{db_name}];
             """
         )
 
 
 def ensure_tables() -> None:
-    with pyodbc.connect(DB_CONN_STR) as conn:
+    with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
             """
@@ -73,6 +59,8 @@ def ensure_tables() -> None:
 
 
 if __name__ == "__main__":
+    server = resolve_db_server()
+    db_name = get_db_name()
     ensure_database()
     ensure_tables()
-    print("BlindCodeDB and tables (Students, CodeDrafts) are ready.")
+    print(f"{db_name} on '{server}' and tables (Students, CodeDrafts) are ready.")

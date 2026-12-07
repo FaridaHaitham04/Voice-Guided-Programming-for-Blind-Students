@@ -49,18 +49,35 @@ class _FakeUploadFile:
 
 
 def test_health_endpoint():
-    data = health()
+    with patch("app.main.check_db_health", return_value={"connected": True, "server": "test", "database": "BlindCodeDB", "error": None}):
+        data = health()
     assert data["status"] == "ok"
     assert data["tutor_model"] == "qwen2.5-coder:1.5b"
     assert "voice" in data
     assert "stt_engine" in data["voice"]
     assert "tts_engine" in data["voice"]
+    assert data["database"]["connected"] is True
+
+
+def test_database_build_connection_string_respects_env(monkeypatch):
+    import database as db_mod
+
+    monkeypatch.setenv("DB_SERVER", r".\SQLEXPRESS01")
+    monkeypatch.setenv("DB_NAME", "CustomBlindDB")
+    monkeypatch.setenv("DB_DRIVER", "ODBC Driver 18 for SQL Server")
+    monkeypatch.delenv("DB_CONNECTION_STRING", raising=False)
+
+    conn_str = db_mod.build_connection_string()
+    assert r"SERVER=.\SQLEXPRESS01;" in conn_str
+    assert "DATABASE=CustomBlindDB;" in conn_str
+    assert "DRIVER={ODBC Driver 18 for SQL Server};" in conn_str
 
 
 def test_lessons_endpoints():
     lessons = list_lessons()
-    assert len(lessons) == 6
+    assert len(lessons) == 7
     assert [l["id"] for l in lessons] == [
+        "getting-started",
         "for-loop",
         "for-each-loop",
         "while-loop",
@@ -77,7 +94,8 @@ def test_lessons_endpoints():
         assert lesson["audio_url"]
         assert len(lesson["script"]) >= 3
         assert lesson["concept_explanation"]
-        assert len(lesson["code_walkthrough"]) > 0
+        if lesson["id"] != "getting-started":
+            assert len(lesson["code_walkthrough"]) > 0
         assert lesson["practice_prompt"]
 
     single = get_lesson("for-loop")

@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import AuthShell from "../components/AuthShell.jsx";
+import { useVoiceActions, useVoiceAssistant } from "../voice/VoiceAssistantContext.jsx";
 import "./auth.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -12,6 +13,32 @@ export default function SignUpPage({ onBackToSignIn, onSignedIn }) {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("error");
   const [isLoading, setIsLoading] = useState(false);
+
+  const { speakText, repeatLastSpoken, interruptAll, setSpeechRate } =
+    useVoiceAssistant();
+
+  useVoiceActions(
+    {
+      "auth.go_signin": () => {
+        onBackToSignIn();
+        return "Returning to the sign in page.";
+      },
+      "auth.go_signup": () => "You are already on the create account page.",
+      "app.help": () =>
+        "You are on the create account page. Fill in your full name, email address, and an eight character password, or say sign in to go back.",
+      "tutor.ask": () => {
+        speakText(
+          "You are on the create account page. Enter your full name, email address, and a password with at least eight characters, then submit to open BlindCode."
+        );
+      },
+      "tutor.stop": () => interruptAll(),
+      "tutor.repeat": () => repeatLastSpoken(),
+      "tutor.set_speed": ({ rate } = {}) => {
+        if (rate) setSpeechRate(rate);
+      },
+    },
+    { view: "signup" }
+  );
 
   function showMessage(text, type = "error") {
     setMessage(text);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
 
@@ -10,12 +10,10 @@ function formatSeconds(value) {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
-export default function LessonAudioPlayer({
-  lesson,
-  apiBase,
-  onBeforePlay,
-  onAnnounce,
-}) {
+const LessonAudioPlayer = forwardRef(function LessonAudioPlayer(
+  { lesson, apiBase, onBeforePlay, onAnnounce, onPlayingChange },
+  ref
+) {
   const audioRef = useRef(null);
   const [audioSrc, setAudioSrc] = useState(
     lesson?.audio_url || `/audio/lessons/${lesson?.id}.wav`
@@ -30,12 +28,17 @@ export default function LessonAudioPlayer({
 
   const playbackRate = SPEED_OPTIONS[speedIndex] ?? 1;
 
+  function updatePlaying(next) {
+    setIsPlaying(next);
+    onPlayingChange?.(next);
+  }
+
   // Reset player cleanly whenever the selected lesson changes
   useEffect(() => {
     const primary = lesson?.audio_url || `/audio/lessons/${lesson?.id}.wav`;
     setAudioSrc(primary);
     setUsedFallback(false);
-    setIsPlaying(false);
+    updatePlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setAudioError(false);
@@ -60,26 +63,79 @@ export default function LessonAudioPlayer({
     }
   }, [isMuted]);
 
-  async function togglePlay() {
+  async function playAudio() {
     const el = audioRef.current;
-    if (!el || audioError) return;
-
-    if (isPlaying) {
-      el.pause();
-      setIsPlaying(false);
-      onAnnounce?.(`Paused ${lesson.title} audio.`);
-      return;
-    }
-
+    if (!el || audioError) return false;
     onBeforePlay?.();
     try {
       el.playbackRate = playbackRate;
       await el.play();
-      setIsPlaying(true);
+      updatePlaying(true);
       onAnnounce?.(`Playing ${lesson.title} audio.`);
+      return true;
     } catch {
-      setIsPlaying(false);
+      updatePlaying(false);
+      return false;
     }
+  }
+
+  function pauseAudio() {
+    const el = audioRef.current;
+    if (!el) return;
+    el.pause();
+    updatePlaying(false);
+    onAnnounce?.(`Paused ${lesson.title} audio.`);
+  }
+
+  function stopAudio() {
+    const el = audioRef.current;
+    if (!el) return;
+    el.pause();
+    el.currentTime = 0;
+    setCurrentTime(0);
+    updatePlaying(false);
+    onAnnounce?.(`Stopped ${lesson.title} audio.`);
+  }
+
+  async function replayAudio() {
+    const el = audioRef.current;
+    if (!el || audioError) return false;
+    el.currentTime = 0;
+    setCurrentTime(0);
+    return playAudio();
+  }
+
+  function seekRelative(deltaSeconds) {
+    const el = audioRef.current;
+    if (!el) return;
+    const maxDur = Number.isFinite(el.duration) ? el.duration : duration;
+    const nextTime = Math.max(0, Math.min(maxDur || 0, (el.currentTime || 0) + deltaSeconds));
+    el.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  }
+
+  function setPlaybackSpeed(rate) {
+    let bestIdx = 1;
+    let bestDiff = Infinity;
+    SPEED_OPTIONS.forEach((opt, idx) => {
+      const diff = Math.abs(opt - Number(rate));
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = idx;
+      }
+    });
+    setSpeedIndex(bestIdx);
+    const chosen = SPEED_OPTIONS[bestIdx];
+    onAnnounce?.(`Lesson audio speed set to ${chosen}x.`);
+    return chosen;
+  }
+
+  async function togglePlay() {
+    if (isPlaying) {
+      pauseAudio();
+      return;
+    }
+    await playAudio();
   }
 
   function handleSeek(event) {
@@ -113,6 +169,25 @@ export default function LessonAudioPlayer({
     onAnnounce?.(`Restarted ${lesson.title} audio from beginning.`);
   }
 
+  useImperativeHandle(ref, () => ({
+    play: playAudio,
+    pause: pauseAudio,
+    stop: stopAudio,
+    replay: replayAudio,
+    seekRelative,
+    setSpeed: setPlaybackSpeed,
+    cycleSpeed,
+    setMuted: (val) => setIsMuted(Boolean(val)),
+    getState: () => ({
+      isPlaying,
+      currentTime,
+      duration,
+      playbackRate,
+      isMuted,
+      audioError,
+    }),
+  }));
+
   function handleAudioError() {
     if (!usedFallback && lesson?.id && apiBase) {
       const fallbackUrl = `${apiBase}/api/lessons/${lesson.id}/audio`;
@@ -122,7 +197,7 @@ export default function LessonAudioPlayer({
         return;
       }
     }
-    setIsPlaying(false);
+    updatePlaying(false);
     setAudioError(true);
   }
 
@@ -147,7 +222,7 @@ export default function LessonAudioPlayer({
         }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
         onEnded={() => {
-          setIsPlaying(false);
+          updatePlaying(false);
           onAnnounce?.(`Finished ${lesson?.title || "lesson"} audio.`);
         }}
         onError={handleAudioError}
@@ -237,4 +312,6 @@ export default function LessonAudioPlayer({
       </button>
     </div>
   );
-}
+});
+
+export default LessonAudioPlayer;
