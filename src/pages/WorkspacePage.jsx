@@ -44,6 +44,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   );
   const [chat, setChat] = useState(INITIAL_CHAT);
   const [listening, setListening] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [announce, setAnnounce] = useState(`Opened ${DEFAULT_LESSONS[0].title}.`);
   const [tutorInput, setTutorInput] = useState("");
@@ -63,6 +64,8 @@ export default function WorkspacePage({ user, onSignOut }) {
   const draftSaveQueueRef = useRef(Promise.resolve());
   const chatEndRef = useRef(null);
   const recognitionRef = useRef(null);
+  const recognitionModeRef = useRef("conversation");
+  const speechInterruptedRef = useRef(false);
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const audioRef = useRef(null);
@@ -72,6 +75,12 @@ export default function WorkspacePage({ user, onSignOut }) {
   const speechRateRef = useRef("calm");
   const speechQueueRef = useRef([]);
   const isSpeakingQueueRef = useRef(false);
+  const voiceSessionActiveRef = useRef(false);
+  const dictationModeRef = useRef(false);
+  const speechQueueFinishedRef = useRef(null);
+  const lessonAudioPlayerRef = useRef(null);
+  const pendingLessonPlaybackRef = useRef(null);
+  const lastTutorResponseRef = useRef("");
 
   const code = files[activeFile] ?? "";
 
@@ -101,6 +110,16 @@ export default function WorkspacePage({ user, onSignOut }) {
   }, [lessons, activeLesson]);
 
   const currentLesson = lessons[currentLessonIndex] || lessons[0];
+
+  useEffect(() => {
+    if (pendingLessonPlaybackRef.current !== currentLesson?.id) return;
+    pendingLessonPlaybackRef.current = null;
+    // Wait for the player to receive the newly selected lesson props.
+    const timer = window.setTimeout(() => {
+      lessonAudioPlayerRef.current?.play();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [currentLesson?.id]);
   const isGettingStartedLesson = currentLesson?.id === "getting-started";
   const nextLesson =
     currentLessonIndex < lessons.length - 1
@@ -290,6 +309,13 @@ export default function WorkspacePage({ user, onSignOut }) {
 
     return () => {
       document.title = "BlindCode — Sign in";
+      voiceSessionActiveRef.current = false;
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {}
+        recognitionRef.current = null;
+      }
       cancelSpeech();
     };
   }, [user.email]);
@@ -343,6 +369,7 @@ export default function WorkspacePage({ user, onSignOut }) {
     speechEpochRef.current += 1;
     speechQueueRef.current = [];
     isSpeakingQueueRef.current = false;
+    speechQueueFinishedRef.current = null;
 
     if (speechPauseTimerRef.current) {
       clearTimeout(speechPauseTimerRef.current);
@@ -371,6 +398,12 @@ export default function WorkspacePage({ user, onSignOut }) {
     if (speechQueueRef.current.length === 0) {
       isSpeakingQueueRef.current = false;
       if (onFinished) onFinished();
+
+      const queuedFinished = speechQueueFinishedRef.current;
+      if (queuedFinished) {
+        speechQueueFinishedRef.current = null;
+        queuedFinished();
+      }
       return;
     }
 
@@ -424,6 +457,7 @@ export default function WorkspacePage({ user, onSignOut }) {
     utterance.onend = next;
     utterance.onerror = next;
 
+    if (voiceSessionActiveRef.current) startAutoListening(true);
     window.speechSynthesis.speak(utterance);
   }
 
@@ -431,6 +465,12 @@ export default function WorkspacePage({ user, onSignOut }) {
     if (speechQueueRef.current.length === 0) {
       isSpeakingQueueRef.current = false;
       if (onFinished) onFinished();
+
+      const queuedFinished = speechQueueFinishedRef.current;
+      if (queuedFinished) {
+        speechQueueFinishedRef.current = null;
+        queuedFinished();
+      }
       return;
     }
 
@@ -483,6 +523,7 @@ export default function WorkspacePage({ user, onSignOut }) {
           audio.onerror = finishClip;
 
           await audio.play();
+          if (voiceSessionActiveRef.current) startAutoListening(true);
           return;
         }
       } catch {
@@ -502,6 +543,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   }
 
   function enqueueSpeechSentence(sentence) {
+    if (speechInterruptedRef.current) return;
     const clean = (sentence || "").trim();
 
     if (!clean) return;
@@ -613,9 +655,69 @@ export default function WorkspacePage({ user, onSignOut }) {
 
   function runCode() {
     const result = runSimplePython(files[activeFile] ?? "");
+    const visibleOutput = result.length ? result : ["(no output)"];
 
-    setOutput(result.length ? result : ["(no output)"]);
+    setOutput(visibleOutput);
     setAnnounce(`Ran ${activeFile}. ${result.length} output lines.`);
+    return visibleOutput;
+  }
+
+  // Convert common spoken programming words into Python syntax.
+  function convertSpeechToPython(transcript) {
+    let text = transcript.trim();
+    const replacements = [
+      [/\bnew line\b/gi, "\n"],
+      [/\bnext line\b/gi, "\n"],
+      [/\bopen parenthesis\b|\bopen bracket\b/gi, "("],
+      [/\bclose parenthesis\b|\bclose bracket\b/gi, ")"],
+      [/\bopen square bracket\b/gi, "["],
+      [/\bclose square bracket\b/gi, "]"],
+      [/\bcolon\b/gi, ":"],
+      [/\bcomma\b/gi, ","],
+      [/\bequals\b/gi, "="],
+      [/\bplus\b/gi, "+"],
+      [/\bminus\b/gi, "-"],
+      [/\basterisk\b|\btimes\b/gi, "*"],
+      [/\bdivide by\b/gi, "/"],
+      [/\bzero\b/gi, "0"],
+      [/\bone\b/gi, "1"],
+      [/\btwo\b/gi, "2"],
+      [/\bthree\b/gi, "3"],
+      [/\bfour\b/gi, "4"],
+      [/\bfive\b/gi, "5"],
+      [/\bsix\b/gi, "6"],
+      [/\bseven\b/gi, "7"],
+      [/\beight\b/gi, "8"],
+      [/\bnine\b/gi, "9"],
+      [/\bten\b/gi, "10"],
+      [/\btrue\b/gi, "True"],
+      [/\bfalse\b/gi, "False"],
+      [/\bsingle quote\b/gi, "'"],
+      [/\bdouble quote\b|\bquote\b/gi, '"'],
+      [/\bprint statement\b/gi, "print"],
+      [/\bindent\b/gi, "    "],
+    ];
+
+    for (const [pattern, replacement] of replacements) {
+      text = text.replace(pattern, replacement);
+    }
+
+    // Normalize spacing around punctuation without altering string contents too aggressively.
+    text = text.replace(/\s+([),\]:])/g, "$1");
+    text = text.replace(/([(\[])(?=\S)/g, "$1");
+    return text;
+  }
+
+  function appendDictatedCode(transcript) {
+    const snippet = convertSpeechToPython(transcript);
+    if (!snippet) return;
+
+    const currentCode = files[activeFile] ?? "";
+    const separator = currentCode.length === 0 || currentCode.endsWith("\n") ? "" : "\n";
+    const nextCode = `${currentCode}${separator}${snippet}`;
+    updateCode(nextCode);
+    setAnnounce(`Added spoken code to ${activeFile}: ${snippet.replace(/\n/g, ". New line. ")}`);
+    speakText("Added that code. Continue dictating, or say finish coding.", finishTutorSpeechAndListen);
   }
 
   async function askTutor(text) {
@@ -623,6 +725,7 @@ export default function WorkspacePage({ user, onSignOut }) {
 
     const trimmed = text.trim();
 
+    speechInterruptedRef.current = false;
     cancelSpeech();
     setIsThinking(true);
 
@@ -727,10 +830,23 @@ export default function WorkspacePage({ user, onSignOut }) {
           finalReply || streamedSentences.join(" ") || "I am listening.";
 
         updateLastBubble(resolved, false);
+        lastTutorResponseRef.current = resolved;
         setAnnounce(resolved);
 
-        if (streamedSentences.length === 0) {
-          speakText(resolved);
+        if (speechInterruptedRef.current) {
+          // The student explicitly stopped the spoken response while it streamed.
+          // Keep the text in chat, but do not start speaking later chunks.
+        } else if (streamedSentences.length === 0) {
+          speakText(resolved, finishTutorSpeechAndListen);
+        } else if (voiceSessionActiveRef.current) {
+          // Streaming may finish while the final sentence is still playing.
+          // The queue callback waits for that sentence before reopening the mic.
+          const finishListening = finishTutorSpeechAndListen;
+          if (!isSpeakingQueueRef.current && speechQueueRef.current.length === 0) {
+            finishListening();
+          } else {
+            speechQueueFinishedRef.current = finishListening;
+          }
         }
 
         return;
@@ -762,8 +878,9 @@ export default function WorkspacePage({ user, onSignOut }) {
       const reply = data.reply || data.raw_reply || "I am listening.";
 
       updateLastBubble(reply, false);
+      lastTutorResponseRef.current = reply;
       setAnnounce(reply);
-      speakText(reply);
+      speakText(reply, finishTutorSpeechAndListen);
     } catch (err) {
       const detail =
         err?.message && !/failed to fetch/i.test(err.message)
@@ -775,8 +892,9 @@ export default function WorkspacePage({ user, onSignOut }) {
         "I could not connect to the tutor service. Please check that Ollama and the backend server are running.";
 
       updateLastBubble(errorMsg, false);
+      lastTutorResponseRef.current = errorMsg;
       setAnnounce(errorMsg);
-      speakText(errorMsg);
+      speakText(errorMsg, finishTutorSpeechAndListen);
     } finally {
       setIsThinking(false);
     }
@@ -790,6 +908,256 @@ export default function WorkspacePage({ user, onSignOut }) {
     const text = tutorInput;
     setTutorInput("");
     askTutor(text);
+  }
+
+  function readPracticeTask() {
+    if (isGettingStartedLesson || !currentLesson?.practice_prompt) {
+      speakText(
+        "There is no practice task for this welcome lesson. Please choose a programming lesson first.",
+        finishTutorSpeechAndListen
+      );
+      return;
+    }
+
+    // Open the Practice Task tab before reading its contents aloud.
+    setLessonTab("practice");
+
+    const objectives = Array.isArray(currentLesson.objectives)
+      ? currentLesson.objectives.filter(Boolean)
+      : [];
+    const objectivesText = objectives.length
+      ? ` Your learning goals are: ${objectives.map((goal, index) => `Goal ${index + 1}: ${goal}`).join(". ")}.`
+      : "";
+
+    const taskText = `The practice task for ${currentLesson.title} is: ${currentLesson.practice_prompt}.${objectivesText} When you are ready, say: now write in the code editor.`;
+    lastTutorResponseRef.current = taskText;
+    setAnnounce(taskText);
+    speakText(taskText, finishTutorSpeechAndListen);
+  }
+
+  function beginVoiceCoding() {
+    dictationModeRef.current = true;
+    setIsDictating(true);
+    window.setTimeout(() => editorRef.current?.focus(), 100);
+    speakText(
+      "Coding mode started. Dictate your Python code. Say finish coding when you are done.",
+      finishTutorSpeechAndListen
+    );
+  }
+
+  function handleVoiceCommand(transcript) {
+    const command = transcript.toLowerCase().replace(/[.!?]+$/g, "").trim();
+
+    if (/^(tell me|read|what is|show me)?\s*(the )?practice task( please)?$/.test(command) ||
+        /^(tell me|read|explain) the task( please)?$/.test(command) ||
+        /^(what is|what's) the practice task$/.test(command)) {
+      readPracticeTask();
+      return;
+    }
+
+    if (/^(now )?(write|start writing|begin writing)( code)?( in the code editor| in code editor)?$/.test(command) ||
+        /^(now )?(start coding|begin coding|start code dictation|dictation mode|let me code|i am ready to code|i'm ready to code)$/.test(command)) {
+      beginVoiceCoding();
+      return;
+    }
+
+    if (dictationModeRef.current && /^(finish coding|done coding|stop coding|end coding)$/.test(command)) {
+      dictationModeRef.current = false;
+      setIsDictating(false);
+      speakText("Coding mode finished. Say run my code when you are ready.", finishTutorSpeechAndListen);
+      return;
+    }
+
+    if (/^(run|run code|run my code|execute|execute my code)$/.test(command)) {
+      dictationModeRef.current = false;
+      setIsDictating(false);
+      const result = runCode();
+      const spokenOutput = result.join(". ");
+      speakText(`I ran ${activeFile}. The output is: ${spokenOutput}`, finishTutorSpeechAndListen);
+      return;
+    }
+
+    if (dictationModeRef.current) {
+      appendDictatedCode(transcript);
+      return;
+    }
+
+    if (/^(repeat|repeat that|say that again|repeat your answer)$/.test(command)) {
+      const previous = lastTutorResponseRef.current;
+      if (previous) {
+        setAnnounce("Repeating my last response.");
+        speakText(previous, finishTutorSpeechAndListen);
+      } else {
+        speakText("I do not have a previous response to repeat yet.", finishTutorSpeechAndListen);
+      }
+      return;
+    }
+
+    if (/^(give me a hint|hint|i need a hint|can you give me a hint)$/.test(command)) {
+      askTutor("Please give me one small hint for the current practice task. Do not reveal the full solution.");
+      return;
+    }
+
+    const numberWords = {
+      one: 1, two: 2, three: 3, four: 4, five: 5,
+      six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    };
+    const playMatch = command.match(/^(?:please )?play lesson (\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?: audio)?$/);
+    if (playMatch) {
+      const lessonNumber = Number(playMatch[1]) || numberWords[playMatch[1]];
+      const courseLessons = lessons.filter((lesson) => lesson.id !== "getting-started");
+      const targetLesson = courseLessons[lessonNumber - 1];
+
+      if (!targetLesson) {
+        speakText(`I could not find lesson ${lessonNumber}.`, finishTutorSpeechAndListen);
+        return;
+      }
+
+      if (targetLesson.id === currentLesson?.id) {
+        lessonAudioPlayerRef.current?.play();
+      } else {
+        pendingLessonPlaybackRef.current = targetLesson.id;
+        selectLesson(targetLesson);
+      }
+      return;
+    }
+
+    askTutor(transcript);
+  }
+
+  function startAutoListening(interruptOnly = false) {
+    if (!voiceSessionActiveRef.current) return;
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setListening(false);
+      setAnnounce(
+        "Automatic listening is not supported in this browser. Please use the microphone button to speak."
+      );
+      return;
+    }
+
+    const requestedMode = interruptOnly ? "interrupt" : "conversation";
+    if (recognitionRef.current) {
+      if (recognitionModeRef.current === requestedMode) return;
+      try {
+        recognitionRef.current.abort();
+      } catch {}
+      recognitionRef.current = null;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognitionModeRef.current = requestedMode;
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    let handled = false;
+    let retryAfterSilence = false;
+
+    recognition.onstart = () => {
+      if (recognitionRef.current !== recognition) return;
+      setListening(true);
+      setAnnounce(
+        interruptOnly
+          ? "I'm listening for stop or pause commands."
+          : "Listening. Speak your question or command."
+      );
+    };
+
+    recognition.onresult = (event) => {
+      if (handled || !voiceSessionActiveRef.current) return;
+
+      const result = event.results?.[0];
+      const transcript = result?.[0]?.transcript?.trim();
+      if (!transcript) return;
+
+      handled = true;
+      setListening(false);
+
+      if (interruptOnly) {
+        const command = transcript
+          .toLowerCase()
+          .replace(/[.!?,]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const isStopCommand =
+          /^(stop|pause|stop it|pause it|stop speaking|stop talking|be quiet|quiet|that's enough|that is enough|cancel|stop the lesson|pause the lesson|stop the recording|pause the recording|stop the tutor|pause the tutor)( please)?$/.test(command);
+
+        try {
+          recognition.stop();
+        } catch {}
+
+        if (isStopCommand) {
+          speechInterruptedRef.current = true;
+          cancelSpeech();
+          lessonAudioPlayerRef.current?.pause();
+          setAnnounce("Playback stopped. I'm listening. What would you like next?");
+          window.setTimeout(() => {
+            if (voiceSessionActiveRef.current) startAutoListening(false);
+          }, 300);
+        } else {
+          // Ignore ordinary speech while playback is active; only interruption
+          // commands are acted on. Keep the interruption microphone available.
+          window.setTimeout(() => {
+            if (voiceSessionActiveRef.current) startAutoListening(true);
+          }, 300);
+        }
+        return;
+      }
+
+      try {
+        recognition.stop();
+      } catch {}
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+      handleVoiceCommand(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition) return;
+      setListening(false);
+      if (event.error === "no-speech") {
+        retryAfterSilence = true;
+      } else if (voiceSessionActiveRef.current) {
+        setAnnounce(`Voice recognition error: ${event.error}. You can try speaking again.`);
+      }
+    };
+
+    recognition.onend = () => {
+      const wasCurrentRecognition = recognitionRef.current === recognition;
+      if (wasCurrentRecognition) {
+        recognitionRef.current = null;
+        setListening(false);
+      }
+
+      if (retryAfterSilence && voiceSessionActiveRef.current && !handled) {
+        window.setTimeout(() => {
+          if (voiceSessionActiveRef.current && !recognitionRef.current) {
+            startAutoListening(interruptOnly);
+          }
+        }, 350);
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+      setListening(false);
+      setAnnounce("Could not start the microphone. Please check microphone permission.");
+    }
+  }
+
+  function finishTutorSpeechAndListen() {
+    if (!voiceSessionActiveRef.current) return;
+    startAutoListening();
   }
 
   async function listenWithWhisper() {
@@ -885,83 +1253,24 @@ export default function WorkspacePage({ user, onSignOut }) {
   }
 
   function listenToTutor() {
-    if (
-      voiceCapabilities.faster_whisper_available &&
-      navigator.mediaDevices?.getUserMedia &&
-      typeof window.MediaRecorder !== "undefined"
-    ) {
-      listenWithWhisper();
-      return;
-    }
-
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setAnnounce(
-        "Voice questions are not supported in this browser. Type a question instead."
-      );
-      return;
-    }
-
-    if (listening && recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-
+    if (voiceSessionActiveRef.current) {
+      voiceSessionActiveRef.current = false;
+      dictationModeRef.current = false;
+      setIsDictating(false);
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {}
+        recognitionRef.current = null;
+      }
       setListening(false);
+      setAnnounce("Voice conversation paused.");
       return;
     }
 
     cancelSpeech();
-
-    const recognition = new SpeechRecognition();
-
-    recognitionRef.current = recognition;
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    let handled = false;
-
-    recognition.onstart = () => {
-      setListening(true);
-      setAnnounce("Listening for your question. Speak now.");
-    };
-
-    recognition.onresult = (event) => {
-      if (handled) return;
-
-      const result = event.results[0];
-
-      if (result && result[0]) {
-        const transcript = result[0].transcript.trim();
-
-        if (transcript) {
-          handled = true;
-          setListening(false);
-          askTutor(transcript);
-        }
-      }
-    };
-
-    recognition.onerror = (event) => {
-      setListening(false);
-
-      if (event.error !== "no-speech") {
-        setAnnounce(`Voice recognition error: ${event.error}`);
-      }
-    };
-
-    recognition.onend = () => {
-      setListening(false);
-    };
-
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
-    }
+    voiceSessionActiveRef.current = true;
+    startAutoListening();
   }
 
   return (
@@ -1159,10 +1468,22 @@ export default function WorkspacePage({ user, onSignOut }) {
               </div>
 
               <LessonAudioPlayer
+                ref={lessonAudioPlayerRef}
                 lesson={currentLesson}
                 apiBase={API_BASE}
                 onBeforePlay={cancelSpeech}
+                onPlaybackStart={() => {
+                  if (voiceSessionActiveRef.current) startAutoListening(true);
+                }}
+                onPlaybackPause={() => {
+                  if (voiceSessionActiveRef.current) {
+                    window.setTimeout(() => startAutoListening(false), 250);
+                  }
+                }}
                 onAnnounce={setAnnounce}
+                onEnded={() => {
+                  if (voiceSessionActiveRef.current) finishTutorSpeechAndListen();
+                }}
               />
 
               <div
@@ -1396,18 +1717,22 @@ export default function WorkspacePage({ user, onSignOut }) {
             aria-label={
               isThinking
                 ? "Tutor is thinking"
-                : listening
-                ? "Stop listening"
-                : "Speak to ask the tutor a question"
+                : voiceSessionActiveRef.current
+                ? "Pause voice conversation"
+                : "Start voice conversation"
             }
           >
             <span className="listen-dot" aria-hidden="true" />
 
             {isThinking
               ? "Tutor is thinking..."
+              : isDictating
+              ? "Coding mode active · dictate your Python code"
               : listening
-              ? "Listening... (click when done)"
-              : "Speak to ask the tutor a question"}
+              ? "Listening..."
+              : voiceSessionActiveRef.current
+              ? "Voice conversation active · click to pause"
+              : "Start voice conversation"}
           </button>
 
           <form
