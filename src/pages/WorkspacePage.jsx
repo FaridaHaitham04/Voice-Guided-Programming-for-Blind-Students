@@ -36,8 +36,6 @@ export default function WorkspacePage({ user, onSignOut }) {
   const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file, "trial.py"]);
   const [activeLesson, setActiveLesson] = useState(DEFAULT_LESSONS[0].id);
   const [expandedModules, setExpandedModules] = useState({ "lesson-1": true });
-  const [lessonViewerOpen, setLessonViewerOpen] = useState(true);
-  const [lessonExpanded, setLessonExpanded] = useState(false);
   const [lessonTab, setLessonTab] = useState("script");
 
   const [cursorLine, setCursorLine] = useState(3);
@@ -103,7 +101,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   }, [lessons, activeLesson]);
 
   const currentLesson = lessons[currentLessonIndex] || lessons[0];
-
+  const isGettingStartedLesson = currentLesson?.id === "getting-started";
   const nextLesson =
     currentLessonIndex < lessons.length - 1
       ? lessons[currentLessonIndex + 1]
@@ -576,8 +574,6 @@ export default function WorkspacePage({ user, onSignOut }) {
         [lesson.module_id]: true,
       }));
     }
-
-    setLessonViewerOpen(true);
     setLessonTab("script");
     setActiveFile(lesson.file);
 
@@ -595,25 +591,6 @@ export default function WorkspacePage({ user, onSignOut }) {
     setCursorLine(printLine || 1);
     setOutput(computeOutputForFile(lesson.file, fileContent));
     setAnnounce(`Opened ${lesson.title}. ${lesson.summary}`);
-  }
-
-  function focusAndSpeakLine(item) {
-    setCursorLine(item.line);
-
-    if (editorRef.current) {
-      const linesArr = code.split("\n");
-      let charOffset = 0;
-
-      for (let i = 0; i < Math.min(item.line - 1, linesArr.length); i += 1) {
-        charOffset += linesArr[i].length + 1;
-      }
-
-      editorRef.current.focus();
-      editorRef.current.setSelectionRange(charOffset, charOffset);
-    }
-
-    setAnnounce(item.explanation);
-    speakText(item.explanation);
   }
 
   function updateCode(next) {
@@ -1121,24 +1098,6 @@ export default function WorkspacePage({ user, onSignOut }) {
             })}
           </div>
 
-          <p className="nav-label practice-label">Practice</p>
-
-          <ul className="practice-list">
-            {["trial.py", "test.py"].map((name) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  className={
-                    activeFile === name ? "is-active" : undefined
-                  }
-                  onClick={() => openFile(name)}
-                >
-                  <span className="tiny-dot" aria-hidden="true" />
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
         </nav>
 
         <section
@@ -1162,48 +1121,15 @@ export default function WorkspacePage({ user, onSignOut }) {
             ))}
 
             <div className="tab-actions">
-              {lessonViewerOpen ? (
-                <button
-                  type="button"
-                  className={`guide-toggle-btn${
-                    lessonExpanded ? " is-open" : ""
-                  }`}
-                  onClick={() =>
-                    setLessonExpanded((prev) => !prev)
-                  }
-                >
-                  {lessonExpanded ? "Show Code Editor" : "Expand Lesson"}
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                className={`guide-toggle-btn${
-                  lessonViewerOpen ? " is-open" : ""
-                }`}
-                aria-expanded={lessonViewerOpen}
-                onClick={() =>
-                  setLessonViewerOpen((prev) => !prev)
-                }
-              >
-                {lessonViewerOpen ? "Hide Lesson" : "Show Lesson"}
-              </button>
-
-              <button
-                type="button"
-                className="run-btn"
-                onClick={runCode}
-              >
+              <button type="button" className="run-btn" onClick={runCode}>
                 Run
               </button>
             </div>
           </div>
 
-          {lessonViewerOpen && currentLesson ? (
+          {currentLesson ? (
             <section
-              className={`lesson-viewer${
-                lessonExpanded ? " is-expanded" : ""
-              }`}
+              className={`lesson-viewer${lessonTab === "script" ? " is-script-only" : ""}`}
               aria-label={`${currentLesson.title} guide`}
             >
               <div className="lesson-viewer-header">
@@ -1256,32 +1182,18 @@ export default function WorkspacePage({ user, onSignOut }) {
                 >
                   Lesson Script
                 </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={lessonTab === "walkthrough"}
-                  aria-controls="lesson-tabpanel"
-                  className={`lesson-subtab${
-                    lessonTab === "walkthrough" ? " is-active" : ""
-                  }`}
-                  onClick={() => setLessonTab("walkthrough")}
-                >
-                  Line-by-Line Code Guide
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={lessonTab === "practice"}
-                  aria-controls="lesson-tabpanel"
-                  className={`lesson-subtab${
-                    lessonTab === "practice" ? " is-active" : ""
-                  }`}
-                  onClick={() => setLessonTab("practice")}
-                >
-                  Practice Task
-                </button>
+                {!isGettingStartedLesson ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={lessonTab === "practice"}
+                    aria-controls="lesson-tabpanel"
+                    className={`lesson-subtab${lessonTab === "practice" ? " is-active" : ""}`}
+                    onClick={() => setLessonTab("practice")}
+                  >
+                    Practice Task
+                  </button>
+                ) : null}
               </div>
 
               <div
@@ -1309,42 +1221,7 @@ export default function WorkspacePage({ user, onSignOut }) {
                   </div>
                 )}
 
-                {lessonTab === "walkthrough" && (
-                  <ul className="walkthrough-list">
-                    {(currentLesson.code_walkthrough || []).map(
-                      (item) => (
-                        <li key={item.line}>
-                          <button
-                            type="button"
-                            className={`walkthrough-item${
-                              cursorLine === item.line &&
-                              activeFile === currentLesson.file
-                                ? " is-current"
-                                : ""
-                            }`}
-                            onClick={() =>
-                              focusAndSpeakLine(item)
-                            }
-                          >
-                            <span className="walkthrough-line-badge">
-                              Line {item.line}
-                            </span>
-
-                            <code className="walkthrough-code">
-                              {item.code}
-                            </code>
-
-                            <span className="walkthrough-desc">
-                              {item.explanation}
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    )}
-                  </ul>
-                )}
-
-                {lessonTab === "practice" && (
+                {!isGettingStartedLesson && lessonTab === "practice" && (
                   <div className="lesson-practice-view">
                     <p className="practice-prompt-text">
                       <strong>Try this:</strong>{" "}
@@ -1380,68 +1257,51 @@ export default function WorkspacePage({ user, onSignOut }) {
             </section>
           ) : null}
 
-          {!lessonExpanded || !lessonViewerOpen ? (
+          {!isGettingStartedLesson && lessonTab === "practice" ? (
             <>
               <div className="editor">
                 <div className="gutter" aria-hidden="true">
                   {lines.map((_, index) => (
                     <div
                       key={index}
-                      className={
-                        index + 1 === cursorLine
-                          ? "is-current"
-                          : undefined
-                      }
+                      className={index + 1 === cursorLine ? "is-current" : undefined}
                     >
                       {index + 1}
                     </div>
                   ))}
                 </div>
-
                 <div className="code-wrap">
                   <pre className="code-highlight" aria-hidden="true">
                     {lines.map((tokens, index) => (
                       <div
                         key={index}
-                        className={`code-line${
-                          index + 1 === cursorLine
-                            ? " is-current"
-                            : ""
-                        }`}
+                        className={`code-line${index + 1 === cursorLine ? " is-current" : ""}`}
                       >
                         {tokens.map((token, tokenIndex) => (
-                          <span
-                            key={tokenIndex}
-                            className={`tok-${token.type}`}
-                          >
+                          <span key={tokenIndex} className={`tok-${token.type}`}>
                             {token.value}
                           </span>
                         ))}
                       </div>
                     ))}
                   </pre>
-
                   <textarea
                     ref={editorRef}
                     className="code-input"
                     spellCheck="false"
                     value={code}
                     aria-label={`${activeFile} code editor`}
-                    onChange={(event) =>
-                      updateCode(event.target.value)
-                    }
+                    onChange={(event) => updateCode(event.target.value)}
                     onClick={(event) => {
                       const line = event.target.value
                         .slice(0, event.target.selectionStart)
                         .split("\n").length;
-
                       setCursorLine(line);
                     }}
                     onKeyUp={(event) => {
                       const line = event.target.value
                         .slice(0, event.target.selectionStart)
                         .split("\n").length;
-
                       setCursorLine(line);
                     }}
                   />
@@ -1450,16 +1310,10 @@ export default function WorkspacePage({ user, onSignOut }) {
 
               <div className="output-panel">
                 <p className="output-label">
-                  <span
-                    className="output-dot"
-                    aria-hidden="true"
-                  />
+                  <span className="output-dot" aria-hidden="true" />
                   Output
                 </p>
-
-                <pre className="output-body">
-                  {output.join("\n")}
-                </pre>
+                <pre className="output-body">{output.join("\n")}</pre>
               </div>
             </>
           ) : null}
