@@ -41,7 +41,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   const [lessons, setLessons] = useState(DEFAULT_LESSONS);
   const [files, setFiles] = useState(INITIAL_FILES);
   const [activeFile, setActiveFile] = useState(DEFAULT_LESSONS[0].file);
-  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file, "trial.py"]);
+  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file]);
   const [activeLesson, setActiveLesson] = useState(DEFAULT_LESSONS[0].id);
   const [expandedModules, setExpandedModules] = useState({ "lesson-1": true });
   const [lessonTab, setLessonTab] = useState("script");
