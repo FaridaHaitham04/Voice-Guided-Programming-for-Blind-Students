@@ -25,3 +25,6 @@ __pycache__/
 
 # Backend generated files
 backend/voices/
+
+# Lesson audio backup files
+public/audio/lessons/*.backup.wav
