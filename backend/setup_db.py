@@ -1,3 +1,4 @@
+
 """
 setup_db.py - Initialize the BlindCodeDB SQL Server database and tables.
 
@@ -13,6 +14,7 @@ from database import get_connection, get_db_name, resolve_db_server
 
 def ensure_database() -> None:
     db_name = get_db_name()
+
     with get_connection(database="master", autocommit=True) as conn:
         cursor = conn.cursor()
         cursor.execute(
@@ -26,6 +28,8 @@ def ensure_database() -> None:
 def ensure_tables() -> None:
     with get_connection() as conn:
         cursor = conn.cursor()
+
+        # Create Students table if it does not exist.
         cursor.execute(
             """
             IF OBJECT_ID(N'dbo.Students', N'U') IS NULL
@@ -40,6 +44,21 @@ def ensure_tables() -> None:
             END;
             """
         )
+
+        # Add the welcome lesson counter to existing databases.
+        cursor.execute(
+            """
+            IF COL_LENGTH(N'dbo.Students', N'WelcomeLessonPlayCount') IS NULL
+            BEGIN
+                ALTER TABLE dbo.Students
+                ADD WelcomeLessonPlayCount INT NOT NULL
+                    CONSTRAINT DF_Students_WelcomeLessonPlayCount
+                    DEFAULT 0;
+            END;
+            """
+        )
+
+        # Create CodeDrafts table if it does not exist.
         cursor.execute(
             """
             IF OBJECT_ID(N'dbo.CodeDrafts', N'U') IS NULL
@@ -55,12 +74,18 @@ def ensure_tables() -> None:
             END;
             """
         )
+
         conn.commit()
 
 
 if __name__ == "__main__":
     server = resolve_db_server()
     db_name = get_db_name()
+
     ensure_database()
     ensure_tables()
-    print(f"{db_name} on '{server}' and tables (Students, CodeDrafts) are ready.")
+
+    print(
+        f"{db_name} on '{server}' and tables "
+        "(Students, CodeDrafts) are ready."
+    )

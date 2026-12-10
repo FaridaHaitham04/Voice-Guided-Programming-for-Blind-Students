@@ -54,6 +54,7 @@ export default function WorkspacePage({ user, onSignOut }) {
   const [isThinking, setIsThinking] = useState(false);
   const [tutorInput, setTutorInput] = useState("");
   const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
+  const [welcomeAudioReady, setWelcomeAudioReady] = useState(false);
 
   const {
     speechRate,
@@ -78,6 +79,7 @@ export default function WorkspacePage({ user, onSignOut }) {
 
   const editorRef = useRef(null);
   const lessonAudioRef = useRef(null);
+  const autoWelcomeAttemptedRef = useRef(false);
   const tutorAbortRef = useRef(null);
   const draftSaveTimerRef = useRef(null);
   const draftRequestIdRef = useRef(0);
@@ -117,6 +119,69 @@ export default function WorkspacePage({ user, onSignOut }) {
     currentLessonIndex < lessons.length - 1
       ? lessons[currentLessonIndex + 1]
       : null;
+
+  // Automatically play the welcome lesson for the first four successful starts.
+  useEffect(() => {
+    console.log("AUTO PLAY CHECK:", {
+  token: !!user?.token,
+  shouldAutoPlay: user?.should_auto_play_welcome,
+  lesson: currentLesson?.id,
+  audioReady: welcomeAudioReady,
+  attempted: autoWelcomeAttemptedRef.current,
+});
+    if (
+      !user?.token ||
+      user?.should_auto_play_welcome !== true ||
+      currentLesson?.id !== "getting-started" ||
+      !welcomeAudioReady ||
+      autoWelcomeAttemptedRef.current
+    ) {
+      return;
+    }
+
+    // Prevent duplicate attempts during the same workspace session.
+    autoWelcomeAttemptedRef.current = true;
+
+    async function startWelcomeLesson() {
+      try {
+        const started = await lessonAudioRef.current?.play();
+
+        // Do not update the database if audio did not start.
+        if (!started) {
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE}/api/auth/welcome-lesson-played`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${user.token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Could not update welcome lesson play count.");
+        }
+
+        setAnnounce("Welcome lesson playback started.");
+      } catch (error) {
+        console.error("Automatic welcome lesson playback:", error);
+        setAnnounce(
+          "Automatic playback was unavailable. You can start the welcome lesson using the Play button."
+        );
+      }
+    }
+
+    startWelcomeLesson();
+  }, [
+    user?.token,
+    user?.should_auto_play_welcome,
+    currentLesson?.id,
+    setAnnounce,
+    welcomeAudioReady,
+  ]);
 
   const modules = useMemo(() => {
     const map = new Map();
@@ -1038,6 +1103,7 @@ export default function WorkspacePage({ user, onSignOut }) {
                 onBeforePlay={cancelSpeech}
                 onAnnounce={setAnnounce}
                 onPlayingChange={setLessonAudioPlaying}
+                onAudioReady={() => setWelcomeAudioReady(true)}
               />
 
               <div

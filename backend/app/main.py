@@ -129,6 +129,46 @@ def get_current_student(
         )
 
 
+@app.post("/api/auth/welcome-lesson-played", tags=["authentication"])
+def mark_welcome_lesson_played(
+    current_student: dict = Depends(get_current_student),
+):
+    student_id = current_student["student_id"]
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            UPDATE Students
+            SET WelcomeLessonPlayCount =
+                CASE
+                    WHEN WelcomeLessonPlayCount < 4
+                    THEN WelcomeLessonPlayCount + 1
+                    ELSE 4
+                END
+            OUTPUT INSERTED.WelcomeLessonPlayCount
+            WHERE StudentID = ?
+            """,
+            student_id,
+        )
+
+        result = cursor.fetchone()
+        conn.commit()
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found."
+        )
+
+    return {
+        "message": "Welcome lesson playback recorded.",
+        "welcome_lesson_play_count": result[0],
+        "should_auto_play_welcome": result[0] < 4,
+    }
+
+
 @app.post("/api/auth/register", tags=["authentication"])
 def register_student(request: RegisterRequest):
     name = request.name.strip()
@@ -173,8 +213,11 @@ def register_student(request: RegisterRequest):
             "student_id": student_id,
             "name": name,
             "email": email,
+            "welcome_lesson_play_count": 0,
+            "should_auto_play_welcome": True,
         },
     }
+
 
 
 @app.post("/api/auth/login", tags=["authentication"])
@@ -186,7 +229,12 @@ def login_student(request: LoginRequest):
 
         cursor.execute(
             """
-            SELECT StudentID, Name, Email, PasswordHash
+            SELECT
+                StudentID,
+                Name,
+                Email,
+                PasswordHash,
+                WelcomeLessonPlayCount
             FROM Students
             WHERE Email = ?
             """,
@@ -213,9 +261,10 @@ def login_student(request: LoginRequest):
             "student_id": student.StudentID,
             "name": student.Name,
             "email": student.Email,
+            "welcome_lesson_play_count": student.WelcomeLessonPlayCount,
+            "should_auto_play_welcome": student.WelcomeLessonPlayCount < 4,
         },
     }
-
 
 @app.post("/api/drafts", tags=["drafts"])
 def save_code_draft(

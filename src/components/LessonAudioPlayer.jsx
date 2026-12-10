@@ -11,7 +11,14 @@ function formatSeconds(value) {
 }
 
 const LessonAudioPlayer = forwardRef(function LessonAudioPlayer(
-  { lesson, apiBase, onBeforePlay, onAnnounce, onPlayingChange },
+  {
+    lesson,
+    apiBase,
+    onBeforePlay,
+    onAnnounce,
+    onPlayingChange,
+    onAudioReady,
+  },
   ref
 ) {
   const audioRef = useRef(null);
@@ -217,9 +224,11 @@ const LessonAudioPlayer = forwardRef(function LessonAudioPlayer(
         src={audioSrc}
         preload="metadata"
         onLoadedMetadata={(e) => {
-          setDuration(e.currentTarget.duration || 0);
-          e.currentTarget.playbackRate = playbackRate;
-        }}
+        console.log("AUDIO METADATA LOADED");
+        setDuration(e.currentTarget.duration || 0);
+        e.currentTarget.playbackRate = playbackRate;
+        onAudioReady?.();
+      }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
         onEnded={() => {
           updatePlaying(false);
