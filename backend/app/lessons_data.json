@@ -13,10 +13,12 @@
   "summary": "Learn how to navigate BlindCode, listen to recorded lessons, practise Python, use the code editor, and communicate with the AI tutor using your voice.",
   "script": [
     "Welcome to BlindCode! This website helps blind and visually impaired students learn Python through audio lessons and coding practice.",
+    "Before we explore the website, let's learn how to interact with the AI assistant using your keyboard and voice. Press the F2 key to activate the Hey Vision listening mode. Then say, Hey Vision. Vision will stop any current audio or tutor response and say, I'm listening to you. After that, speak your question. You do not need to press F2 again.",
+    "You can also press Alt and V together to start recording your question directly, without saying Hey Vision first. Press the Escape key whenever you want to stop the assistant or silence its speech.",
     "BlindCode has three main sections. First, the Lessons section, where you can choose a programming lesson and listen to its recorded explanation.",
     "After each lesson, you will find a Practice section where you can try what you have learned.",
     "Second, the Code Editor, where you can write and edit Python code using your keyboard. Press the Run button to execute your code and check the results in the Output panel.",
-    "Third, the AI Tutor Chat. If you have questions or need extra help, press the Space key, speak your question, and listen to the AI tutor's response.",
+    "Third, the AI Tutor Chat. If you have questions or need extra help, you can press the Space key, speak your question, and listen to the AI tutor's response.",
     "Remember: listen, practise, and ask the AI tutor whenever you need help. Enjoy learning with BlindCode!"
   ],
   "concept_explanation": "BlindCode has three main sections: recorded Lessons, a Practice section after each lesson with a Code Editor to write and run Python code, and an AI Tutor Chat that students can use through text or voice to get extra help.",
