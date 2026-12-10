@@ -248,8 +248,9 @@ def synthesize_speech_bytes(text: str, length_scale: float | None = None) -> byt
     """
     Synthesize calm, clearly paced WAV audio bytes for `text` using Piper TTS.
 
-    Applies natural prosody settings (slower default `length_scale=1.28`), speaks
-    Python code symbols clearly, and inserts breathing silences between chunks.
+    Applies natural prosody settings, speaks Python code symbols clearly, and
+    keeps only a short boundary between generated chunks so streamed playback
+    does not sound artificially interrupted.
     """
     cleaned = (text or "").strip()
     if not cleaned:
@@ -288,8 +289,8 @@ def synthesize_speech_bytes(text: str, length_scale: float | None = None) -> byt
     sample_channels = first.sample_channels
     bytes_per_sample = sample_width * sample_channels
 
-    silence_between = b"\x00" * (int(sample_rate * 0.32) * bytes_per_sample)
-    silence_end = b"\x00" * (int(sample_rate * 0.20) * bytes_per_sample)
+    silence_between = b"\x00" * (int(sample_rate * 0.06) * bytes_per_sample)
+    silence_end = b"\x00" * (int(sample_rate * 0.06) * bytes_per_sample)
 
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as wav_file:

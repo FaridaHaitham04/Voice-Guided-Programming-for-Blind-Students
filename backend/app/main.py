@@ -625,6 +625,7 @@ def _ndjson_tutor_stream(
     raw_chunks: list[str] = []
     sentence_buffer = ""
     last_done_reason = None
+    continuation_attempted = False
 
     def _consume(iterator):
         nonlocal sentence_buffer, last_done_reason
@@ -678,6 +679,11 @@ def _ndjson_tutor_stream(
                     current_kwargs = fallback
                     current_iter = retry_fn(fallback)
                     continue
+                if raw_chunks and continue_fn is not None and not continuation_attempted:
+                    continuation_attempted = True
+                    partial = "".join(raw_chunks).rstrip()
+                    current_iter = continue_fn(f"{partial} ", current_kwargs)
+                    continue
                 raise
 
         full_so_far = "".join(raw_chunks)
@@ -686,10 +692,7 @@ def _ndjson_tutor_stream(
                 raw_chunks.append(" ")
             if sentence_buffer and not sentence_buffer.endswith((" ", "\n")):
                 sentence_buffer += " "
-            try:
-                yield from _consume(continue_fn(full_so_far, current_kwargs))
-            except Exception:
-                pass
+            yield from _consume(continue_fn(full_so_far, current_kwargs))
 
         if sentence_buffer.strip():
             cleaned_tail = clean_for_speech(sentence_buffer)

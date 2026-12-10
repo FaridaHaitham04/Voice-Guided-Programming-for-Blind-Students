@@ -19,8 +19,8 @@ export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export const SPEECH_RATE_PRESETS = {
   slow: { label: "Slow (Clear)", lengthScale: 1.42, browserRate: 0.75 },
-  calm: { label: "Calm (Default)", lengthScale: 1.28, browserRate: 0.85 },
-  normal: { label: "Normal", lengthScale: 1.1, browserRate: 0.95 },
+  calm: { label: "Calm (Default)", lengthScale: 1.18, browserRate: 0.9 },
+  normal: { label: "Normal", lengthScale: 1.04, browserRate: 0.98 },
 };
 
 const SPEECH_THRESHOLD_RMS = 0.015;
@@ -81,6 +81,7 @@ export function VoiceAssistantProvider({ children }) {
   const speechEpochRef = useRef(0);
   const speechPauseTimerRef = useRef(null);
   const speechQueueRef = useRef([]);
+  const speechPrefetchRef = useRef([]);
   const isSpeakingQueueRef = useRef(false);
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
@@ -142,6 +143,7 @@ export function VoiceAssistantProvider({ children }) {
   const cancelSpeech = useCallback(() => {
     speechEpochRef.current += 1;
     speechQueueRef.current = [];
+    speechPrefetchRef.current = [];
     isSpeakingQueueRef.current = false;
 
     if (speechPauseTimerRef.current) {
@@ -179,12 +181,7 @@ export function VoiceAssistantProvider({ children }) {
         return;
       }
 
-      speechPauseTimerRef.current = setTimeout(() => {
-        speechPauseTimerRef.current = null;
-        if (speechEpochRef.current === epoch) {
-          pumpSpeechQueue(onFinished);
-        }
-      }, 250);
+      pumpSpeechQueue(onFinished);
     },
     [setIdleOrStandby]
   );
@@ -218,6 +215,25 @@ export function VoiceAssistantProvider({ children }) {
     window.speechSynthesis.speak(utterance);
   }
 
+  function prefetchPiperAudio(text, epoch) {
+    if (!voiceCapabilitiesRef.current.piper_available) return;
+
+    const promise = fetch(`${API_BASE}/api/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        length_scale:
+          (SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm)
+            .lengthScale,
+      }),
+    })
+      .then(async (res) => (res.ok ? res.blob() : null))
+      .catch(() => null);
+
+    speechPrefetchRef.current.push({ text, epoch, promise });
+  }
+
   async function pumpSpeechQueue(onFinished) {
     if (speechQueueRef.current.length === 0) {
       isSpeakingQueueRef.current = false;
@@ -235,30 +251,36 @@ export function VoiceAssistantProvider({ children }) {
     const nextText = speechQueueRef.current.shift();
     const preset =
       SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm;
+    const prefetched =
+      speechPrefetchRef.current[0]?.text === nextText
+        ? speechPrefetchRef.current.shift()
+        : null;
 
     if (voiceCapabilitiesRef.current.piper_available) {
       try {
-        const res = await fetch(`${API_BASE}/api/tts`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: nextText,
-            length_scale: preset.lengthScale,
-          }),
-        });
+        const blob = prefetched
+          ? await prefetched.promise
+          : await fetch(`${API_BASE}/api/tts`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                text: nextText,
+                length_scale: preset.lengthScale,
+              }),
+            }).then(async (res) => (res.ok ? res.blob() : null));
 
         if (speechEpochRef.current !== epoch) return;
 
-        if (res.ok) {
-          const blob = await res.blob();
+        if (blob) {
           if (speechEpochRef.current !== epoch) return;
 
           const url = URL.createObjectURL(blob);
           audioUrlRef.current = url;
           const audio = new Audio(url);
           audioRef.current = audio;
+          let clipSettled = false;
 
-          const finishClip = () => {
+          const cleanupClip = () => {
             if (audioUrlRef.current === url) {
               URL.revokeObjectURL(url);
               audioUrlRef.current = null;
@@ -266,12 +288,34 @@ export function VoiceAssistantProvider({ children }) {
             if (audioRef.current === audio) {
               audioRef.current = null;
             }
+            audio.onended = null;
+            audio.onerror = null;
+          };
+
+          const finishClip = () => {
+            if (clipSettled) return;
+            clipSettled = true;
+            cleanupClip();
             scheduleNextSentence(epoch, onFinished);
           };
 
+          const retryClipInBrowser = () => {
+            if (clipSettled) return;
+            clipSettled = true;
+            audio.pause();
+            cleanupClip();
+            if (speechEpochRef.current === epoch) {
+              speakWithBrowser(nextText, epoch, onFinished);
+            }
+          };
+
           audio.onended = finishClip;
-          audio.onerror = finishClip;
-          await audio.play();
+          audio.onerror = retryClipInBrowser;
+          try {
+            await audio.play();
+          } catch {
+            retryClipInBrowser();
+          }
           return;
         }
       } catch {
@@ -289,6 +333,7 @@ export function VoiceAssistantProvider({ children }) {
     setLastSpokenText(clean);
     cancelSpeech();
     speechQueueRef.current.push(clean);
+    prefetchPiperAudio(clean, speechEpochRef.current);
     pumpSpeechQueue(onFinished);
   }, [cancelSpeech]);
 
@@ -300,6 +345,7 @@ export function VoiceAssistantProvider({ children }) {
       : clean;
     setLastSpokenText(lastSpokenRef.current);
     speechQueueRef.current.push(clean);
+    prefetchPiperAudio(clean, speechEpochRef.current);
     if (!isSpeakingQueueRef.current) {
       pumpSpeechQueue();
     }

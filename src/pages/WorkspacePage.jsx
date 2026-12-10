@@ -491,6 +491,7 @@ export default function WorkspacePage({ user, onSignOut }) {
       history,
       user_message: trimmed,
     };
+    let streamedSentences = [];
 
     const updateLastBubble = (nextText, streaming = false) => {
       setChat((current) => {
@@ -525,7 +526,6 @@ export default function WorkspacePage({ user, onSignOut }) {
         const decoder = new TextDecoder();
 
         let buffer = "";
-        let streamedSentences = [];
         let finalReply = "";
 
         const handleStreamLine = (rawLine) => {
@@ -622,9 +622,20 @@ export default function WorkspacePage({ user, onSignOut }) {
         detail ||
         "I could not connect to the tutor service. Please check that Ollama and the backend server are running.";
 
-      updateLastBubble(errorMsg, false);
-      setAnnounce(errorMsg);
-      speakText(errorMsg);
+      if (streamedSentences.length > 0) {
+        const partialReply = streamedSentences.join(" ");
+        const recoveryMsg =
+          "The tutor connection ended before the explanation was complete. Please ask me to continue.";
+        updateLastBubble(`${partialReply} ${recoveryMsg}`, false);
+        setAnnounce(recoveryMsg);
+        // Keep already queued tutor audio intact; append the recovery message
+        // after it instead of clearing the queue with speakText().
+        enqueueSpeechSentence(recoveryMsg);
+      } else {
+        updateLastBubble(errorMsg, false);
+        setAnnounce(errorMsg);
+        speakText(errorMsg);
+      }
     } finally {
       if (tutorAbortRef.current === controller) {
         tutorAbortRef.current = null;
