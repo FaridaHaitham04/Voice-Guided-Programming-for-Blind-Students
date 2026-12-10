@@ -64,6 +64,7 @@ export function VoiceAssistantProvider({ children }) {
   const [speechRate, setSpeechRateState] = useState("calm");
   const [assistantState, setAssistantState] = useState("idle"); // idle | standby | listening | processing | speaking
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
+  const [wakeWordArmed, setWakeWordArmed] = useState(false);
   const [announceText, setAnnounceText] = useState("");
   const [micError, setMicError] = useState("");
   const [lastSpokenText, setLastSpokenText] = useState("");
@@ -75,6 +76,8 @@ export function VoiceAssistantProvider({ children }) {
   handsFreeRef.current = handsFreeEnabled;
   const assistantStateRef = useRef(assistantState);
   assistantStateRef.current = assistantState;
+  const wakeWordArmedRef = useRef(wakeWordArmed);
+  wakeWordArmedRef.current = wakeWordArmed;
   const lastSpokenRef = useRef("");
 
   // Speech playback refs
@@ -786,6 +789,17 @@ export function VoiceAssistantProvider({ children }) {
     stopCommandCapture,
   ]);
 
+  const startWakeInterruptionCapture = useCallback(async () => {
+    interruptAll();
+    setMicError("");
+    setAnnounce("I'm listening to you.");
+    speakText("I'm listening to you.", () => {
+      // Start a fresh recording only after the fixed local announcement ends.
+      if (assistantStateRef.current === "listening") return;
+      startCommandCapture();
+    });
+  }, [interruptAll, setAnnounce, speakText, startCommandCapture]);
+
   const enableHandsFree = useCallback(async () => {
     setMicError("");
     if (!wakeSupported) {
@@ -838,18 +852,22 @@ export function VoiceAssistantProvider({ children }) {
 
   // Always-on wake listener ("Hey, Vision") while in standby
   useWakeWord({
-    enabled: handsFreeEnabled,
-    paused: assistantState === "listening" || assistantState === "processing",
+    enabled: handsFreeEnabled || wakeWordArmed,
+    paused:
+      assistantState === "listening" ||
+      assistantState === "processing" ||
+      assistantState === "speaking",
     ignoreUntilRef: ignoreWakeUntilRef,
     onWakeOnly: () => {
-      startCommandCapture();
+      setWakeWordArmed(false);
+      startWakeInterruptionCapture();
     },
-    onInlineCommand: (inlineCmd) => {
-      interruptAll();
-      playWakeChime();
-      processVoiceUtterance(inlineCmd);
+    onInlineCommand: () => {
+      setWakeWordArmed(false);
+      startWakeInterruptionCapture();
     },
     onPermissionError: (errMsg) => {
+      setWakeWordArmed(false);
       setHandsFreeEnabled(false);
       setAssistantState("idle");
       setMicError(errMsg);
@@ -857,7 +875,7 @@ export function VoiceAssistantProvider({ children }) {
     },
   });
 
-  // Global keyboard shortcuts (Alt+V, Ctrl+Space, Space outside inputs, Escape)
+  // Global keyboard shortcuts (F2, Alt+V, Ctrl+Space, Space outside inputs, Escape)
   useEffect(() => {
     function handleKeyDown(event) {
       const target = event.target;
@@ -874,6 +892,18 @@ export function VoiceAssistantProvider({ children }) {
         interruptAll();
         playStopTone();
         setAnnounce("Silenced.");
+        return;
+      }
+
+      if (event.key === "F2") {
+        event.preventDefault();
+
+        interruptAll();
+        setMicError("");
+        setWakeWordArmed(true);
+        setAssistantState("standby");
+        setAnnounce("Say Hey Vision when you are ready.");
+
         return;
       }
 
