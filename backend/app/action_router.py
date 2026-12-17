@@ -49,6 +49,7 @@ ActionName = Literal[
     "tutor.set_speed",
     "tutor.teach",
     "tutor.ask",
+    "tutor.new_example",
     "app.help",
     "auth.go_signin",
     "auth.go_signup",

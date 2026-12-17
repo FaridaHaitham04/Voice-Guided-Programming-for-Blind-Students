@@ -41,5 +41,13 @@ Rules:
    Utterance: "stop this recording and open the while loop practice"
    Output: {"actions": [{"type": "audio.stop", "params": {}}, {"type": "lesson.open", "params": {"lesson_id": "while-loop"}}, {"type": "tab.practice", "params": {}}], "spoken_response": "Stopped the recording and opened While Loop practice."}
 3. For Python concepts, debugging, code questions, or general conversation, return [{"type": "tutor.ask", "params": {"question": "<student question>"}}] with spoken_response "".
+NEW EXAMPLE REQUESTS:
+- When the student asks for a new, another, or different Python code example, use tutor.new_example.
+- This includes requests such as "Give me a new example for a for loop", "Show me another while loop example", or "Create a different example".
+- Pass the student's original request in params as {"question": "<student's exact utterance>"}.
+- Do not use tutor.ask for these requests.
+- Do not use audio.play or lesson.open.
+- Do not combine tutor.new_example with audio actions.
+- Use tutor.ask only when the student wants an explanation, asks a question, or requests help with existing code rather than a new example.
 4. For global stop/silence/cancel, return [{"type": "audio.stop", "params": {}}, {"type": "tutor.stop", "params": {}}] with spoken_response "".
 5. spoken_response must be plain spoken English with no markdown, under 18 words. Leave spoken_response "" when using tutor.ask or tutor.stop.

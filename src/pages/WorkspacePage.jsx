@@ -709,6 +709,73 @@ export default function WorkspacePage({ user, onSignOut }) {
     }
   }
 
+
+async function generateNewExample(userMessage) {
+  if (!userMessage?.trim() || isThinking) return;
+
+  cancelSpeech();
+  setIsThinking(true);
+
+  const payload = {
+    lesson_id: currentLesson?.id || activeLesson,
+    lesson_title: currentLesson
+      ? currentLesson.title
+      : "Python Practice",
+    file_name: activeFile,
+    code,
+    user_message: userMessage.trim(),
+  };
+
+  try {
+    const response = await fetch(
+      `${API_BASE}/api/tutor/new-example`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(
+        errorData?.detail || "Could not generate a new example."
+      );
+    }
+
+    const data = await response.json();
+
+    console.log("Generated new example:", data);
+
+    setChat((current) => [
+      ...current,
+      { from: "ai", text: data.introduction, audio: false },
+    ]);
+
+    setAnnounce("A new example has been generated successfully.");
+
+    return data;
+  } catch (error) {
+    console.error("New example error:", error);
+
+    const message =
+      error.message || "Could not generate a new example.";
+
+    setChat((current) => [
+      ...current,
+      { from: "ai", text: message, audio: false },
+    ]);
+
+    setAnnounce(message);
+    return null;
+  } finally {
+    setIsThinking(false);
+  }
+} console.log("New example function is ready");
+
+
   function handleTutorSubmit(e) {
     e.preventDefault();
 
@@ -883,6 +950,12 @@ export default function WorkspacePage({ user, onSignOut }) {
       "tutor.ask": ({ question } = {}) => {
         if (question) {
           askTutor(question);
+        }
+      },
+
+      "tutor.new_example": async ({ question } = {}) => {
+        if (question) {
+          await generateNewExample(question);
         }
       },
       "app.help": () =>

@@ -63,6 +63,14 @@ security = HTTPBearer()
 DEFAULT_TUTOR_MODEL = "qwen2.5-coder:1.5b"
 _force_cpu_mode: bool = False
 
+NEW_EXAMPLE_PROMPT_PATH = (
+    Path(__file__).resolve().parent / "prompts" / "new_example_system.md"
+)
+
+def _load_new_example_prompt() -> str:
+    return NEW_EXAMPLE_PROMPT_PATH.read_text(encoding="utf-8").strip()
+
+
 app = FastAPI(
     title="BlindCode Tutor API",
     version="0.2.0",
@@ -448,6 +456,23 @@ class TutorChatRequest(BaseModel):
     max_tokens: int | None = None
     temperature: float | None = None
 
+class NewExampleRequest(BaseModel):
+    lesson_id: str | None = None
+    lesson_title: str = ""
+    file_name: str = "main.py"
+    code: str = ""
+    user_message: str
+
+class NewExampleStep(BaseModel):
+    speech: str
+    code: str
+
+
+class NewExampleResponse(BaseModel):
+    introduction: str
+    steps: list[NewExampleStep]
+    code: str
+    model: str
 
 class TutorChatResponse(BaseModel):
     reply: str
@@ -651,6 +676,106 @@ def chat_with_tutor(request: TutorChatRequest) -> TutorChatResponse:
         raw_reply=raw_reply,
         model=selected_model,
     )
+
+
+@app.post(
+    "/api/tutor/new-example",
+    response_model=NewExampleResponse,
+    tags=["tutor"],
+)
+def generate_new_example(
+    request: NewExampleRequest,
+) -> NewExampleResponse:
+    """Generate a new, structured Python example for voice-guided teaching."""
+
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    lesson_title = request.lesson_title
+
+    if not lesson_title and request.lesson_id:
+        lesson = get_lesson_by_id(request.lesson_id)
+        if lesson:
+            lesson_title = lesson["title"]
+
+    system_prompt = _load_new_example_prompt()
+
+    user_context = {
+        "lesson_title": lesson_title,
+        "file_name": request.file_name,
+        "existing_editor_code_for_avoiding_duplication_only": request.code,
+        "student_request": request.user_message,
+    }
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": json.dumps(user_context, ensure_ascii=False),
+        },
+    ]
+
+    chat_kwargs = {
+        "format": "json",
+        "options": {
+            "temperature": 0.2,
+            "num_predict": 1200,
+        },
+        "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+    }
+
+    client = get_ollama_client()
+
+    response, _ = _chat_sync_with_fallback(
+        client,
+        selected_model,
+        messages,
+        chat_kwargs,
+    )
+
+    raw_reply = response.message.content or ""
+
+    try:
+        result_data = json.loads(raw_reply)
+        result = NewExampleResponse(
+            **result_data,
+            model=selected_model,
+        )
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an invalid new-example response. Please try again.",
+        ) from exc
+
+    if not result.introduction.strip() or not result.steps:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an incomplete new example.",
+        )
+
+    if not result.code.strip() or any(
+        not step.speech.strip() or not step.code
+        for step in result.steps
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an incomplete coding step.",
+        )
+
+    combined_steps = "".join(step.code for step in result.steps)
+
+    if combined_steps != result.code:
+        print("=== NEW EXAMPLE VALIDATION DEBUG ===", flush=True)
+        print("COMBINED STEPS:", repr(combined_steps), flush=True)
+        print("COMPLETE CODE:", repr(result.code), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned inconsistent coding steps. Please try again.",
+        )
+
+    result.introduction = clean_for_speech(result.introduction)
+    for step in result.steps:
+        step.speech = clean_for_speech(step.speech)
+
+    return result
 
 
 def _has_unclosed_think(text: str) -> bool:
