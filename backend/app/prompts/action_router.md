@@ -30,6 +30,18 @@ Available actions and their params:
 - tutor.set_speed: {"rate": "slow" | "calm" | "normal"}
 - tutor.teach: {}
 - tutor.ask: {"question": string}
+- tutor.new_example: {"question": string}
+- example.explain: {}
+- example.read_syntax: {}
+- example.read_both: {}
+- practice.read: {}
+- editor.start_dictation: {}
+- editor.stop_dictation: {}
+- editor.dictate_line: {"utterance": string}
+- editor.replace_line: {"line": integer, "utterance": string}
+- editor.delete_line: {"line": integer | null}
+- editor.clear: {}
+- code.check: {}
 - app.help: {}
 - auth.go_signin: {}
 - auth.go_signup: {}

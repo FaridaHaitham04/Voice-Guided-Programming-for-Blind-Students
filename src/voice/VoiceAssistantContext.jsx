@@ -97,6 +97,7 @@ export function VoiceAssistantProvider({ children }) {
   const activeVadCtxRef = useRef(null);
   const activeSingleRecRef = useRef(null);
   const captureCancelledRef = useRef(false);
+  const captureOptionsRef = useRef(null);
 
   // Action & interrupter registries
   const actionsRef = useRef({});
@@ -331,12 +332,35 @@ export function VoiceAssistantProvider({ children }) {
 
   const speakText = useCallback((text, onFinished) => {
     const clean = (text || "").trim();
-    if (!clean) return;
+    if (!clean) {
+      if (onFinished) onFinished();
+      return;
+    }
     lastSpokenRef.current = clean;
     setLastSpokenText(clean);
     cancelSpeech();
     speechQueueRef.current.push(clean);
     prefetchPiperAudio(clean, speechEpochRef.current);
+    pumpSpeechQueue(onFinished);
+  }, [cancelSpeech]);
+
+  const speakSequence = useCallback((sentences, onFinished) => {
+    const items = (Array.isArray(sentences) ? sentences : [sentences])
+      .map((s) => (typeof s === "string" ? s.trim() : ""))
+      .filter(Boolean);
+    if (items.length === 0) {
+      if (onFinished) onFinished();
+      return;
+    }
+    const combined = items.join(" ");
+    lastSpokenRef.current = combined;
+    setLastSpokenText(combined);
+    cancelSpeech();
+    const epoch = speechEpochRef.current;
+    for (const item of items) {
+      speechQueueRef.current.push(item);
+      prefetchPiperAudio(item, epoch);
+    }
     pumpSpeechQueue(onFinished);
   }, [cancelSpeech]);
 
@@ -365,6 +389,9 @@ export function VoiceAssistantProvider({ children }) {
 
   const cleanupActiveCapture = useCallback((cancelled = false) => {
     captureCancelledRef.current = cancelled;
+    if (cancelled) {
+      captureOptionsRef.current = null;
+    }
     if (activeVadTimerRef.current) {
       clearInterval(activeVadTimerRef.current);
       activeVadTimerRef.current = null;
@@ -400,12 +427,12 @@ export function VoiceAssistantProvider({ children }) {
     }
   }, []);
 
-  const interruptAll = useCallback(() => {
+  const interruptAll = useCallback((reason = "user") => {
     cleanupActiveCapture(true);
     cancelSpeech();
     for (const fn of interruptersRef.current) {
       try {
-        fn();
+        fn(reason);
       } catch {
         // Keep interrupting remaining handlers.
       }
@@ -590,7 +617,15 @@ export function VoiceAssistantProvider({ children }) {
       if (transcript) {
         handled = true;
         activeSingleRecRef.current = null;
-        processVoiceUtterance(transcript);
+        const opts = captureOptionsRef.current;
+        captureOptionsRef.current = null;
+        if (opts?.onTranscript) {
+          Promise.resolve(opts.onTranscript(transcript)).catch(() => {
+            setIdleOrStandby();
+          });
+        } else {
+          processVoiceUtterance(transcript);
+        }
       }
     };
 
@@ -598,14 +633,31 @@ export function VoiceAssistantProvider({ children }) {
       activeSingleRecRef.current = null;
       if (event.error === "not-allowed") {
         setMicError("Microphone permission was denied.");
+        captureOptionsRef.current = null;
+        setIdleOrStandby();
+        return;
       }
+      if (event.error === "no-speech" && captureOptionsRef.current?.onNoSpeech) {
+        handled = true;
+        const opts = captureOptionsRef.current;
+        captureOptionsRef.current = null;
+        opts.onNoSpeech();
+        return;
+      }
+      captureOptionsRef.current = null;
       setIdleOrStandby();
     };
 
     rec.onend = () => {
       activeSingleRecRef.current = null;
       if (!handled) {
-        setIdleOrStandby();
+        const opts = captureOptionsRef.current;
+        captureOptionsRef.current = null;
+        if (!captureCancelledRef.current && opts?.onNoSpeech) {
+          opts.onNoSpeech();
+        } else {
+          setIdleOrStandby();
+        }
       }
     };
 
@@ -613,17 +665,24 @@ export function VoiceAssistantProvider({ children }) {
       rec.start();
     } catch {
       activeSingleRecRef.current = null;
+      captureOptionsRef.current = null;
       setIdleOrStandby();
     }
   }, [processVoiceUtterance, setAnnounce, setIdleOrStandby]);
 
-  const startCommandCapture = useCallback(async () => {
-    if (assistantStateRef.current === "listening") {
+  const startCommandCapture = useCallback(async (options) => {
+    const captureOpts =
+      options && typeof options === "object" && !("nativeEvent" in options)
+        ? options
+        : null;
+
+    if (assistantStateRef.current === "listening" && !captureOpts) {
       stopCommandCapture();
       return;
     }
 
-    interruptAll();
+    interruptAll(captureOpts ? "capture" : "user");
+    captureOptionsRef.current = captureOpts;
     playWakeChime();
     setMicError("");
 
@@ -722,6 +781,7 @@ export function VoiceAssistantProvider({ children }) {
         }
 
         if (captureCancelledRef.current) {
+          captureOptionsRef.current = null;
           setIdleOrStandby();
           return;
         }
@@ -730,7 +790,13 @@ export function VoiceAssistantProvider({ children }) {
           type: recorder.mimeType || "audio/webm",
         });
         if (!audioBlob.size) {
-          setIdleOrStandby();
+          const opts = captureOptionsRef.current;
+          captureOptionsRef.current = null;
+          if (opts?.onNoSpeech) {
+            opts.onNoSpeech();
+          } else {
+            setIdleOrStandby();
+          }
           return;
         }
 
@@ -751,14 +817,23 @@ export function VoiceAssistantProvider({ children }) {
           }
           const data = await res.json();
           const transcript = (data.text || "").trim();
+          const opts = captureOptionsRef.current;
+          captureOptionsRef.current = null;
           if (transcript) {
-            await processVoiceUtterance(transcript);
+            if (opts?.onTranscript) {
+              await opts.onTranscript(transcript);
+            } else {
+              await processVoiceUtterance(transcript);
+            }
+          } else if (opts?.onNoSpeech) {
+            opts.onNoSpeech();
           } else {
             const msg = "I did not hear anything. Please say Hey Vision again.";
             setAnnounce(msg);
             speakText(msg);
           }
         } catch (err) {
+          captureOptionsRef.current = null;
           const msg =
             err?.message && !/failed to fetch/i.test(err.message)
               ? `Speech transcription failed: ${err.message}`
@@ -940,6 +1015,7 @@ export function VoiceAssistantProvider({ children }) {
       announceText,
       setAnnounce,
       speakText,
+      speakSequence,
       enqueueSpeechSentence,
       cancelSpeech,
       repeatLastSpoken,
@@ -966,6 +1042,7 @@ export function VoiceAssistantProvider({ children }) {
       announceText,
       setAnnounce,
       speakText,
+      speakSequence,
       enqueueSpeechSentence,
       cancelSpeech,
       repeatLastSpoken,

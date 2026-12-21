@@ -1028,3 +1028,273 @@
   font-size: 0.78rem;
   color: #fca5a5;
 }
+
+/* 2-Way Lesson Example Card */
+.lesson-example-card {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #2b334a;
+  background: #101420;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 82ch;
+}
+
+.example-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.example-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.example-heading h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #f4f5f7;
+}
+
+.example-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #4ecdc4;
+}
+
+.example-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.example-listen-btn {
+  border: 1px solid #3a445e;
+  background: #181e2f;
+  color: #e8eaf2;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.example-listen-btn:hover {
+  border-color: #4ecdc4;
+  color: #4ecdc4;
+  background: #1f273c;
+}
+
+.example-listen-btn.primary {
+  border-color: #4ecdc4;
+  background: rgba(78, 205, 196, 0.14);
+  color: #6ee7df;
+}
+
+.example-listen-btn.primary:hover {
+  background: rgba(78, 205, 196, 0.24);
+}
+
+.example-code-box {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  border-radius: 9px;
+  border: 1px solid #262e42;
+  background: #0b0e16;
+  overflow-x: auto;
+  font-family: "Cascadia Code", "Consolas", "Courier New", monospace;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.example-code-gutter {
+  padding: 10px 8px;
+  text-align: right;
+  color: #5c6378;
+  background: #0f121d;
+  border-right: 1px solid #202638;
+  user-select: none;
+}
+
+.example-code-pre {
+  margin: 0;
+  padding: 10px 14px;
+  white-space: pre;
+}
+
+.example-way {
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid #232a3e;
+  background: #151a29;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.example-way-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.example-way h4 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #e8a317;
+}
+
+.example-way-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #dde2ee;
+}
+
+.example-syntax-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.example-syntax-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #101421;
+  border: 1px solid #22293d;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: #dde2ee;
+}
+
+.example-line-listen-btn {
+  flex-shrink: 0;
+  border: 1px solid #3a445e;
+  background: transparent;
+  color: #4ecdc4;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.example-line-listen-btn:hover {
+  border-color: #4ecdc4;
+  background: rgba(78, 205, 196, 0.12);
+}
+
+/* Practice Dictation Toolbar */
+.dictation-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: #131722;
+  border-bottom: 1px solid #232636;
+}
+
+.dictation-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #4ecdc4;
+  background: rgba(78, 205, 196, 0.14);
+  color: #79ede5;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dictation-toggle-btn:hover {
+  background: rgba(78, 205, 196, 0.24);
+}
+
+.dictation-toggle-btn.is-active {
+  border-color: #ff5252;
+  background: rgba(255, 82, 82, 0.18);
+  color: #ff9c9c;
+}
+
+.dictation-toggle-btn .listen-dot {
+  width: 7px;
+  height: 7px;
+  background: #4ecdc4;
+  box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.2);
+}
+
+.dictation-toggle-btn.is-active .listen-dot {
+  background: #ff5252;
+  box-shadow: 0 0 8px #ff5252;
+  animation: pulse 1s infinite;
+}
+
+.dictation-status-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ff9c9c;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 82, 82, 0.45);
+  background: rgba(255, 82, 82, 0.1);
+}
+
+.dictation-tool-btn {
+  border: 1px solid #353d54;
+  background: #1a1f2e;
+  color: #d7dce8;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.dictation-tool-btn:hover {
+  border-color: #e8a317;
+  color: #f5d48a;
+}
+
+.dictation-tool-btn.check {
+  border-color: #2f8f73;
+  background: rgba(47, 143, 115, 0.16);
+  color: #6ee7b7;
+}
+
+.dictation-tool-btn.check:hover {
+  background: rgba(47, 143, 115, 0.28);
+}
+
+.editor-empty-hint {
+  margin: 0;
+  padding: 4px 14px;
+  font-size: 0.78rem;
+  color: #9aa3b2;
+  background: #0d1018;
+  border-bottom: 1px solid #1d2232;
+}

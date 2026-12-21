@@ -38,6 +38,11 @@ from app.action_router import (
     AssistantRouteResponse,
     route_utterance,
 )
+from app.code_dictation import (
+    DictateCodeRequest,
+    DictateCodeResponse,
+    dictate_code_line,
+)
 from app.lessons_data import get_all_lessons, get_lesson_audio_path, get_lesson_by_id
 from app.tutor_context import build_messages, clean_for_speech, pop_complete_sentences
 from app.voice import (
@@ -66,9 +71,17 @@ _force_cpu_mode: bool = False
 NEW_EXAMPLE_PROMPT_PATH = (
     Path(__file__).resolve().parent / "prompts" / "new_example_system.md"
 )
+PRACTICE_INTRO_PROMPT_PATH = (
+    Path(__file__).resolve().parent / "prompts" / "practice_intro_system.md"
+)
+
 
 def _load_new_example_prompt() -> str:
     return NEW_EXAMPLE_PROMPT_PATH.read_text(encoding="utf-8").strip()
+
+
+def _load_practice_intro_prompt() -> str:
+    return PRACTICE_INTRO_PROMPT_PATH.read_text(encoding="utf-8").strip()
 
 
 app = FastAPI(
@@ -431,6 +444,169 @@ def route_assistant_command(request: AssistantRouteRequest) -> AssistantRouteRes
     raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
     num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
     return route_utterance(
+        request,
+        client_factory=get_ollama_client,
+        model=selected_model,
+        chat_fn=_chat_sync_with_fallback,
+        is_qwen3_fn=is_qwen3,
+        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+        num_gpu=num_gpu,
+    )
+
+
+# --- Practice Intro & Voice Code Dictation Endpoints ---------------------- #
+
+
+class PracticeIntroduceRequest(BaseModel):
+    lesson_id: str | None = None
+    lesson_title: str = ""
+    practice_prompt: str = ""
+    objectives: list[str] = Field(default_factory=list)
+
+
+def _build_practice_intro_fallback(
+    lesson_title: str,
+    practice_prompt: str,
+    objectives: list[str],
+) -> list[str]:
+    """Build deterministic spoken sentences if Ollama is unavailable."""
+    title = (lesson_title or "this lesson").strip()
+    sentences = [f"Welcome to the practice task for {title}."]
+    if practice_prompt and practice_prompt.strip():
+        sentences.append(clean_for_speech(f"Here is your task: {practice_prompt.strip()}"))
+    if objectives:
+        cleaned_goals = [clean_for_speech(g.strip()) for g in objectives if g and g.strip()]
+        if cleaned_goals:
+            sentences.append("Your goals for this practice are: " + " ".join(cleaned_goals))
+    sentences.append(
+        "Your code editor is empty and ready for line 1. "
+        "Start working by dictating your answer line by line in the same syntax style you learned in the example, "
+        "such as saying indent four spaces, open parenthesis, close parenthesis, double quote, and colon. "
+        "Press Alt+D or say start dictating to begin, and say stop dictating or press Escape anytime."
+    )
+    return [s for s in sentences if s]
+
+
+@app.post("/api/practice/introduce", tags=["tutor"])
+def introduce_practice(request: PracticeIntroduceRequest) -> StreamingResponse:
+    """
+    Stream NDJSON sentences reading the full practice section aloud and
+    instructing the student to dictate their answer line by line into the
+    empty code editor. Falls back deterministically if Ollama is offline.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    lesson_title = request.lesson_title.strip()
+    practice_prompt = request.practice_prompt.strip()
+    objectives = list(request.objectives)
+
+    if request.lesson_id:
+        lesson = get_lesson_by_id(request.lesson_id)
+        if lesson:
+            if not lesson_title:
+                lesson_title = lesson.get("title", "")
+            if not practice_prompt:
+                practice_prompt = lesson.get("practice_prompt", "")
+            if not objectives:
+                objectives = list(lesson.get("objectives") or [])
+
+    fallback_sentences = _build_practice_intro_fallback(
+        lesson_title, practice_prompt, objectives
+    )
+
+    def _fallback_stream() -> Iterator[str]:
+        for sent in fallback_sentences:
+            yield json.dumps({"type": "sentence", "text": sent}) + "\n"
+        yield (
+            json.dumps(
+                {
+                    "type": "done",
+                    "reply": " ".join(fallback_sentences),
+                    "fallback": True,
+                    "model": selected_model,
+                }
+            )
+            + "\n"
+        )
+
+    context_block = json.dumps(
+        {
+            "lesson_title": lesson_title,
+            "practice_prompt": practice_prompt,
+            "objectives": objectives,
+            "editor_state": "empty",
+        },
+        ensure_ascii=False,
+    )
+    messages = [
+        {"role": "system", "content": _load_practice_intro_prompt()},
+        {"role": "user", "content": context_block},
+    ]
+
+    options: dict = {"temperature": 0.3, "num_predict": 380}
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    if _force_cpu_mode:
+        options["num_gpu"] = 0
+    elif raw_num_gpu != "":
+        options["num_gpu"] = int(raw_num_gpu)
+
+    chat_kwargs: dict = {
+        "options": options,
+        "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+    }
+    if is_qwen3(selected_model):
+        chat_kwargs["think"] = False
+
+    try:
+        client = get_ollama_client()
+        try:
+            stream_iter = client.chat(
+                model=selected_model,
+                messages=messages,
+                stream=True,
+                **chat_kwargs,
+            )
+        except Exception as e:
+            fallback = _build_fallback_kwargs(e, chat_kwargs)
+            if fallback is not None:
+                chat_kwargs = fallback
+                stream_iter = client.chat(
+                    model=selected_model,
+                    messages=messages,
+                    stream=True,
+                    **chat_kwargs,
+                )
+            else:
+                raise
+    except Exception:
+        return StreamingResponse(_fallback_stream(), media_type="application/x-ndjson")
+
+    retry_fn = lambda kw: client.chat(
+        model=selected_model,
+        messages=messages,
+        stream=True,
+        **kw,
+    )
+    return StreamingResponse(
+        _ndjson_tutor_stream(
+            stream_iter,
+            selected_model,
+            chat_kwargs=chat_kwargs,
+            retry_fn=retry_fn,
+        ),
+        media_type="application/x-ndjson",
+    )
+
+
+@app.post("/api/editor/dictate", response_model=DictateCodeResponse, tags=["editor"])
+def dictate_editor_line(request: DictateCodeRequest) -> DictateCodeResponse:
+    """
+    Convert a student's spoken Python line into exact indented Python code
+    with word-by-word spoken syntax feedback and optional syntax warnings.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
+    return dictate_code_line(
         request,
         client_factory=get_ollama_client,
         model=selected_model,
@@ -1011,26 +1187,3 @@ def text_to_speech(request: TtsRequest) -> Response:
         raise HTTPException(status_code=501, detail=str(e)) from e
 
     return Response(content=wav_bytes, media_type="audio/wav")
-
-
-# --- App-Wide Assistant Action Router ------------------------------------- #
-
-
-@app.post("/api/assistant/route", response_model=AssistantRouteResponse, tags=["assistant"])
-def route_assistant_command(request: AssistantRouteRequest) -> AssistantRouteResponse:
-    """
-    Route a student's spoken utterance (from "Hey, Vision" or manual voice)
-    into one or more structured app actions or a tutor Q&A turn.
-    """
-    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
-    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
-    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
-    return route_utterance(
-        request,
-        client_factory=get_ollama_client,
-        model=selected_model,
-        chat_fn=_chat_sync_with_fallback,
-        is_qwen3_fn=is_qwen3,
-        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
-        num_gpu=num_gpu,
-    )

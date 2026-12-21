@@ -50,6 +50,17 @@ ActionName = Literal[
     "tutor.teach",
     "tutor.ask",
     "tutor.new_example",
+    "example.explain",
+    "example.read_syntax",
+    "example.read_both",
+    "practice.read",
+    "editor.start_dictation",
+    "editor.stop_dictation",
+    "editor.dictate_line",
+    "editor.replace_line",
+    "editor.delete_line",
+    "editor.clear",
+    "code.check",
     "app.help",
     "auth.go_signin",
     "auth.go_signup",
@@ -386,6 +397,91 @@ def match_fast_path(
         raw_rate = tutor_speed_match.group(1)
         rate = "slow" if raw_rate in {"slow", "slower"} else ("normal" if raw_rate in {"normal", "faster"} else "calm")
         return _fast_resp([("tutor.set_speed", {"rate": rate})], f"Tutor voice speed set to {rate}.")
+
+    # 9b. 2-way lesson example, practice narration, dictation & code check
+    if re.search(
+        r"\b(explain (?:the )?example|what does (?:the )?example do|example explanation|first way|way one|way 1)\b",
+        norm,
+    ):
+        return _fast_resp([("example.explain", {})], "")
+
+    if re.search(
+        r"\b(read (?:the )?example syntax|read example word by word|example syntax|syntax word by word|second way|way two|way 2)\b",
+        norm,
+    ):
+        return _fast_resp([("example.read_syntax", {})], "")
+
+    if re.search(
+        r"\b(read (?:the )?example|play (?:the )?example|listen to (?:the )?example|both ways)\b",
+        norm,
+    ):
+        return _fast_resp([("example.read_both", {})], "")
+
+    if re.search(
+        r"\b(read (?:the )?practice(?: task)?|repeat (?:the )?practice(?: task)?)\b",
+        norm,
+    ):
+        return _fast_resp([("practice.read", {})], "")
+
+    if re.search(
+        r"\b(start dictating|start dictation|dictation mode|dictate code|begin dictating)\b",
+        norm,
+    ):
+        return _fast_resp([("editor.start_dictation", {})], "")
+
+    if re.search(
+        r"\b(stop dictating|stop dictation|exit dictation|finish dictating|done dictating)\b",
+        norm,
+    ):
+        return _fast_resp([("editor.stop_dictation", {})], "")
+
+    replace_line_match = re.match(
+        r"^\s*replace\s+line\s+(\d+)\s+with\s+(.+)$",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if replace_line_match:
+        return _fast_resp(
+            [
+                (
+                    "editor.replace_line",
+                    {
+                        "line": int(replace_line_match.group(1)),
+                        "utterance": replace_line_match.group(2).strip(),
+                    },
+                )
+            ],
+            "",
+        )
+
+    dictate_line_match = re.match(
+        r"^\s*(?:dictate|write\s+line|type\s+line|add\s+line)\s+(.+)$",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if dictate_line_match:
+        return _fast_resp(
+            [("editor.dictate_line", {"utterance": dictate_line_match.group(1).strip()})],
+            "",
+        )
+
+    delete_num_match = re.fullmatch(r"(?:delete|remove)\s+line\s+(\d+)", norm)
+    if delete_num_match:
+        return _fast_resp(
+            [("editor.delete_line", {"line": int(delete_num_match.group(1))})],
+            "",
+        )
+    if re.search(r"\b(delete last line|undo last line|undo line|remove last line)\b", norm):
+        return _fast_resp([("editor.delete_line", {"line": None})], "")
+
+    if re.search(r"\b(clear (?:the |my )?editor|clear (?:my |the )?code|empty (?:the )?editor)\b", norm):
+        return _fast_resp([("editor.clear", {})], "")
+
+    if re.search(
+        r"\b(check (?:my |the )?code|check (?:my |the )?answer|verify (?:my |the )?code|is my code right)\b",
+        norm,
+    ):
+        return _fast_resp([("code.check", {})], "")
 
     # 10. Open specific lesson by name
     open_lesson_match = re.search(

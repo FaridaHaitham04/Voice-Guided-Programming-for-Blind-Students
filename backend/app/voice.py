@@ -24,8 +24,11 @@ _DEFAULT_PIPER_REL_PATH = "./voices/en_US-lessac-medium.onnx"
 
 _PYTHON_STT_PROMPT = (
     "Python programming tutor for blind students. "
-    "Keywords: print, range, for, while, if, else, elif, def, return, "
-    "variable, indent, colon, parenthesis, quote, equals, underscore."
+    "for, in, range, while, if, else, elif, continue, break, def, return, print, "
+    "indent four spaces, indent eight spaces, open parenthesis, close parenthesis, "
+    "open square bracket, close square bracket, double quote, single quote, "
+    "colon, comma, equals, equals equals, not equals, greater than, less than, "
+    "plus, minus, times, divided by, modulo, underscore."
 )
 
 _stt_lock = threading.Lock()
