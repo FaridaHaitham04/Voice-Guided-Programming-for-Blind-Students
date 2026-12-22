@@ -1,4 +1,5 @@
 import MicIcon from "./MicIcon.jsx";
+import VisionBar from "./VisionBar.jsx";
 import "../pages/auth.css";
 
 export default function AuthShell({ children }) {
@@ -10,6 +11,9 @@ export default function AuthShell({ children }) {
         </span>
         <span className="brand-name">BlindCode</span>
       </header>
+      <div className="auth-vision-wrap">
+        <VisionBar compact />
+      </div>
       <section className="auth-card" aria-labelledby="page-heading">
         {children}
       </section>

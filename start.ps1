@@ -81,6 +81,20 @@ if ($EnvModelLine) {
     if ($ParsedModel) { $TutorModel = $ParsedModel }
 }
 
+# 4b. Database initialization (non-fatal if SQL Server is not running)
+Write-Host "[3b/4] Checking SQL Server database (BlindCodeDB)..." -ForegroundColor Yellow
+Push-Location $BackendDir
+try {
+    & $VenvPython (Join-Path $BackendDir "setup_db.py")
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[WARN] Database setup returned exit code $LASTEXITCODE. Auth and code drafts may be unavailable until SQL Server is running." -ForegroundColor Yellow
+    }
+} catch {
+    Write-Host "[WARN] Could not initialize SQL Server database: $_" -ForegroundColor Yellow
+} finally {
+    Pop-Location
+}
+
 # 5. Ollama server & model check
 $OllamaRunning = $false
 try {

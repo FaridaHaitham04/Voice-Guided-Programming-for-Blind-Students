@@ -24,8 +24,11 @@ _DEFAULT_PIPER_REL_PATH = "./voices/en_US-lessac-medium.onnx"
 
 _PYTHON_STT_PROMPT = (
     "Python programming tutor for blind students. "
-    "Keywords: print, range, for, while, if, else, elif, def, return, "
-    "variable, indent, colon, parenthesis, quote, equals, underscore."
+    "for, in, range, while, if, else, elif, continue, break, def, return, print, "
+    "indent four spaces, indent eight spaces, open parenthesis, close parenthesis, "
+    "open square bracket, close square bracket, double quote, single quote, "
+    "colon, comma, equals, equals equals, not equals, greater than, less than, "
+    "plus, minus, times, divided by, modulo, underscore."
 )
 
 _stt_lock = threading.Lock()
@@ -248,8 +251,9 @@ def synthesize_speech_bytes(text: str, length_scale: float | None = None) -> byt
     """
     Synthesize calm, clearly paced WAV audio bytes for `text` using Piper TTS.
 
-    Applies natural prosody settings (slower default `length_scale=1.28`), speaks
-    Python code symbols clearly, and inserts breathing silences between chunks.
+    Applies natural prosody settings, speaks Python code symbols clearly, and
+    keeps only a short boundary between generated chunks so streamed playback
+    does not sound artificially interrupted.
     """
     cleaned = (text or "").strip()
     if not cleaned:
@@ -288,8 +292,8 @@ def synthesize_speech_bytes(text: str, length_scale: float | None = None) -> byt
     sample_channels = first.sample_channels
     bytes_per_sample = sample_width * sample_channels
 
-    silence_between = b"\x00" * (int(sample_rate * 0.32) * bytes_per_sample)
-    silence_end = b"\x00" * (int(sample_rate * 0.20) * bytes_per_sample)
+    silence_between = b"\x00" * (int(sample_rate * 0.06) * bytes_per_sample)
+    silence_end = b"\x00" * (int(sample_rate * 0.06) * bytes_per_sample)
 
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as wav_file:

@@ -7,36 +7,33 @@
     "subtitle": "Website Navigation Tutorial",
     "file": "getting_started.py",
     "audio_url": "/audio/lessons/getting-started.wav",
-    "duration_label": "Tutorial",
-    "summary": "Learn how to navigate BlindCode, write and run Python code, and interact with the AI tutor using your voice.",
+    "duration_label": "1:00",
+    "summary": "Learn how to navigate BlindCode, listen to recorded lessons, practise Python, use the code editor, and communicate with the AI tutor using your voice.",
     "script": [
-      "Welcome to BlindCode! This tutorial will help you understand how to use the website.",
-      "You can navigate between lessons using the lessons section. Select a lesson to open its explanation and practice activity.",
-      "The code editor is where you write and edit Python code. You can move through your code using your keyboard.",
-      "When you are ready, activate the Run button to execute your code. The result will appear in the Output panel.",
-      "You can ask the AI tutor questions whenever you need help understanding a concept or fixing your code.",
-      "You can also interact using your voice. Press the Space key to activate the speaking feature, then say your question. Listen to the tutor's spoken response.",
-      "Your code drafts are saved to your account, so you can continue your work after signing in again.",
-      "You are now ready to explore BlindCode. Enjoy learning Python!"
+      "Welcome to BlindCode! This website helps blind and visually impaired students learn Python through audio lessons and coding practice.",
+      "Before we explore the website, let's learn how to interact with Vision using your keyboard and voice. Press the F2 key to activate Hey Vision mode. Then say, Hey Vision. Vision will stop any current audio or tutor response and say, I'm listening to you. After that, speak your question. You do not need to press F2 again.",
+      "You can also press Alt and V together to start recording your question directly, without saying Hey Vision first. Press the Escape key whenever you want to stop the assistant or silence its speech.",
+      "BlindCode has three main sections. First, the Lessons section, where you can choose a programming lesson and listen to its recorded explanation.",
+      "After each lesson, you will find a Practice section where you can try what you have learned.",
+      "Second, the Code Editor, where you can write and edit Python code using your keyboard. Press the Run button to execute your code and check the results in the Output panel.",
+      "Third, the AI Tutor Chat. If you have questions or need extra help, you can press the Space key, speak your question, and listen to the AI tutor's response.",
+      "Remember: listen, practise, and ask the AI tutor whenever you need help. Enjoy learning with BlindCode!"
     ],
-    "concept_explanation": "Welcome to BlindCode! This tutorial explains how to navigate the website, select lessons, use the code editor, run Python code, read the Output panel, interact with the AI tutor, use voice controls, and save your work.",
+    "concept_explanation": "BlindCode has three main sections: recorded Lessons, a Practice section after each lesson with a Code Editor to write and run Python code, and an AI Tutor Chat that students can use through text or voice to get extra help.",
     "objectives": [
-      "Navigate between lessons.",
-      "Understand how to use the code editor and Output panel.",
-      "Run Python code.",
-      "Ask the AI tutor questions.",
-      "Use voice interaction.",
-      "Understand how code drafts are saved."
+      "Understand the three main sections of BlindCode.",
+      "Listen to recorded lessons and complete practice activities.",
+      "Write and run Python code.",
+      "Ask the AI tutor questions using voice interaction."
     ],
     "code_walkthrough": [],
-    "practice_prompt": "Explore the website and try opening a lesson, writing code, and running it.",
+    "practice_prompt": "Explore BlindCode: open a lesson, listen to its explanation, try its practice activity, and ask the AI tutor a question using the Space key.",
     "starter_code": "# Welcome to BlindCode!\nprint('Hello, BlindCode!')\n",
     "default_output": [
       "Hello, BlindCode!"
     ],
     "assessments": []
   },
-  
   {
     "id": "for-loop",
     "module_id": "lesson-1",
@@ -59,32 +56,38 @@
       "Recognize why the colon and four-space indentation group code inside the loop.",
       "Predict and hear each line printed as the loop variable updates."
     ],
+    "example": {
+      "title": "Count from 1 to 5",
+      "code": "for number in range(1, 6):\n    print(number)",
+      "behavior_explanation": "This short two-line example repeats a print action five times. The loop starts the variable number at 1 and stops right before 6. On each pass, Python speaks out the current number, printing 1, 2, 3, 4, and 5, each on its own line.",
+      "syntax_lines": [
+        "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon.",
+        "Line 2: indent four spaces, print, open parenthesis, number, close parenthesis."
+      ],
+      "syntax_reading": "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon. Line 2: indent four spaces, print, open parenthesis, number, close parenthesis."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Print each number from 1 to 5",
-        "explanation": "Line 1 is a comment describing what this counting loop does."
+        "code": "for number in range(1, 6):",
+        "explanation": "Line 1 starts the loop, assigning number to 1, then 2, up to 5, and ends with a colon."
       },
       {
         "line": 2,
-        "code": "for number in range(1, 6):",
-        "explanation": "Line 2 starts the loop, assigning number to 1, then 2, up to 5, and ends with a colon."
-      },
-      {
-        "line": 3,
         "code": "    print(number)",
-        "explanation": "Line 3 is indented four spaces inside the loop and prints the current value of number on each pass."
+        "explanation": "Line 2 is indented four spaces inside the loop and prints the current value of number on each pass."
       }
     ],
-    "practice_prompt": "Try changing range(1, 6) on line 2 so the loop prints numbers from 1 to 10, then click Run to hear the output.",
-    "starter_code": "# Print each number from 1 to 5\nfor number in range(1, 6):\n    print(number)\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, write a for loop from scratch using range(1, 6) that prints the numbers 1 through 5, one number per line.",
+    "practice_expected_output": [
       "1",
       "2",
       "3",
       "4",
       "5"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",
@@ -118,35 +121,42 @@
       "Understand how the loop variable updates to each element in sequence.",
       "Apply the same for-each pattern to characters in a string."
     ],
+    "example": {
+      "title": "Print each fruit in a list",
+      "code": "fruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)",
+      "behavior_explanation": "This three-line example stores three fruit names inside a list called fruits. Then the loop visits each fruit one by one without using range. On each pass, it prints the current fruit name, outputting apple, then banana, then cherry.",
+      "syntax_lines": [
+        "Line 1: fruits, equals, open square bracket, double quote, apple, double quote, comma, double quote, banana, double quote, comma, double quote, cherry, double quote, close square bracket.",
+        "Line 2: for, fruit, in, fruits, colon.",
+        "Line 3: indent four spaces, print, open parenthesis, fruit, close parenthesis."
+      ],
+      "syntax_reading": "Line 1: fruits, equals, open square bracket, double quote, apple, double quote, comma, double quote, banana, double quote, comma, double quote, cherry, double quote, close square bracket. Line 2: for, fruit, in, fruits, colon. Line 3: indent four spaces, print, open parenthesis, fruit, close parenthesis."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Visit each fruit in a list",
-        "explanation": "Line 1 is a comment introducing our list loop."
+        "code": "fruits = [\"apple\", \"banana\", \"cherry\"]",
+        "explanation": "Line 1 stores three fruit strings inside square brackets in a variable called fruits."
       },
       {
         "line": 2,
-        "code": "fruits = [\"apple\", \"banana\", \"cherry\"]",
-        "explanation": "Line 2 stores three fruit strings inside square brackets in a variable called fruits."
+        "code": "for fruit in fruits:",
+        "explanation": "Line 2 starts a for loop that assigns each item from fruits into the variable fruit one by one."
       },
       {
         "line": 3,
-        "code": "for fruit in fruits:",
-        "explanation": "Line 3 starts a for loop that assigns each item from fruits into the variable fruit one by one."
-      },
-      {
-        "line": 4,
         "code": "    print(fruit)",
-        "explanation": "Line 4 is indented four spaces and prints the current fruit on each pass."
+        "explanation": "Line 3 is indented four spaces and prints the current fruit on each pass."
       }
     ],
-    "practice_prompt": "Try adding \"mango\" inside the square brackets on line 2, then run the program to hear all four fruits.",
-    "starter_code": "# Visit each fruit in a list\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, create a list called fruits with apple, banana, and cherry, then write a for loop that prints each fruit.",
+    "practice_expected_output": [
       "apple",
       "banana",
       "cherry"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",
@@ -176,40 +186,48 @@
       "Update the loop variable inside the indented body so the loop ends cleanly.",
       "Trace how count changes from 3 down to 1 step by step."
     ],
+    "example": {
+      "title": "Countdown from 3 to 1",
+      "code": "count = 3\nwhile count > 0:\n    print(count)\n    count = count - 1",
+      "behavior_explanation": "This four-line example works like a countdown timer starting at 3. Before each pass, the while loop checks whether count is still greater than zero. Inside the loop, it prints count and then subtracts 1 so the countdown moves closer to zero and stops cleanly after printing 3, 2, and 1.",
+      "syntax_lines": [
+        "Line 1: count, equals, 3.",
+        "Line 2: while, count, greater than, 0, colon.",
+        "Line 3: indent four spaces, print, open parenthesis, count, close parenthesis.",
+        "Line 4: indent four spaces, count, equals, count, minus, 1."
+      ],
+      "syntax_reading": "Line 1: count, equals, 3. Line 2: while, count, greater than, 0, colon. Line 3: indent four spaces, print, open parenthesis, count, close parenthesis. Line 4: indent four spaces, count, equals, count, minus, 1."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Count down with a while loop",
-        "explanation": "Line 1 is a comment introducing our countdown program."
+        "code": "count = 3",
+        "explanation": "Line 1 sets the starting variable count to 3."
       },
       {
         "line": 2,
-        "code": "count = 3",
-        "explanation": "Line 2 sets the starting variable count to 3."
+        "code": "while count > 0:",
+        "explanation": "Line 2 checks if count is greater than zero; while that stays true, the indented lines keep repeating."
       },
       {
         "line": 3,
-        "code": "while count > 0:",
-        "explanation": "Line 3 checks if count is greater than zero; while that stays true, the indented lines keep repeating."
+        "code": "    print(count)",
+        "explanation": "Line 3 is indented four spaces and prints the current countdown number."
       },
       {
         "line": 4,
-        "code": "    print(count)",
-        "explanation": "Line 4 is indented four spaces and prints the current countdown number."
-      },
-      {
-        "line": 5,
         "code": "    count = count - 1",
-        "explanation": "Line 5 is also indented four spaces and subtracts 1 from count so the countdown moves closer to zero."
+        "explanation": "Line 4 is also indented four spaces and subtracts 1 from count so the countdown moves closer to zero."
       }
     ],
-    "practice_prompt": "Try changing count on line 2 to 5, or add an unindented print(\"Liftoff!\") on line 6 after the loop finishes.",
-    "starter_code": "# Count down with a while loop\ncount = 3\nwhile count > 0:\n    print(count)\n    count = count - 1\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, write a while loop countdown from scratch starting with count equals 3, printing count while count is greater than 0, and subtracting 1 inside the loop.",
+    "practice_expected_output": [
       "3",
       "2",
       "1"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",
@@ -239,31 +257,36 @@
       "Trace how the inner loop finishes all iterations for each single outer iteration.",
       "Predict total output lines by multiplying outer and inner counts."
     ],
+    "example": {
+      "title": "Print outer and inner pairs",
+      "code": "for outer in range(1, 3):\n    for inner in range(1, 4):\n        print(outer, inner)",
+      "behavior_explanation": "This three-line example places one loop inside another. The outer loop steps through 1 and 2. For each step of the outer loop, the inner loop finishes all three values 1, 2, and 3, printing six pairs in total: 1 1, 1 2, 1 3, then 2 1, 2 2, and 2 3.",
+      "syntax_lines": [
+        "Line 1: for, outer, in, range, open parenthesis, 1, comma, 3, close parenthesis, colon.",
+        "Line 2: indent four spaces, for, inner, in, range, open parenthesis, 1, comma, 4, close parenthesis, colon.",
+        "Line 3: indent eight spaces, print, open parenthesis, outer, comma, inner, close parenthesis."
+      ],
+      "syntax_reading": "Line 1: for, outer, in, range, open parenthesis, 1, comma, 3, close parenthesis, colon. Line 2: indent four spaces, for, inner, in, range, open parenthesis, 1, comma, 4, close parenthesis, colon. Line 3: indent eight spaces, print, open parenthesis, outer, comma, inner, close parenthesis."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Repeat an inner loop inside an outer loop",
-        "explanation": "Line 1 is a comment introducing nested loops."
+        "code": "for outer in range(1, 3):",
+        "explanation": "Line 1 starts the outer loop, running for outer equal to 1 and then 2."
       },
       {
         "line": 2,
-        "code": "for outer in range(1, 3):",
-        "explanation": "Line 2 starts the outer loop, running for outer equal to 1 and then 2."
+        "code": "    for inner in range(1, 4):",
+        "explanation": "Line 2 is indented four spaces and starts the inner loop from 1 to 3 for each outer step."
       },
       {
         "line": 3,
-        "code": "    for inner in range(1, 4):",
-        "explanation": "Line 3 is indented four spaces and starts the inner loop from 1 to 3 for each outer step."
-      },
-      {
-        "line": 4,
         "code": "        print(outer, inner)",
-        "explanation": "Line 4 is indented eight spaces inside both loops and prints the current outer and inner pair."
+        "explanation": "Line 3 is indented eight spaces inside both loops and prints the current outer and inner pair."
       }
     ],
-    "practice_prompt": "Try changing range(1, 3) on line 2 to range(1, 4) and click Run to hear all nine pairs.",
-    "starter_code": "# Repeat an inner loop inside an outer loop\nfor outer in range(1, 3):\n    for inner in range(1, 4):\n        print(outer, inner)\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, write a nested loop from scratch with outer in range(1, 3) and inner in range(1, 4) that prints outer and inner together.",
+    "practice_expected_output": [
       "1 1",
       "1 2",
       "1 3",
@@ -271,6 +294,8 @@
       "2 2",
       "2 3"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",
@@ -300,50 +325,49 @@
       "Use break to exit a loop immediately when a target condition is met.",
       "Trace which values are printed versus skipped or stopped."
     ],
+    "example": {
+      "title": "Skip 3 using continue",
+      "code": "for n in range(1, 6):\n    if n == 3:\n        continue\n    print(n)",
+      "behavior_explanation": "This four-line example loops n from 1 through 5. When n equals 3, the continue keyword skips the rest of that pass and jumps straight to 4, so the program prints 1, 2, 4, and 5. If you replaced continue with break, the loop would stop completely right at 3.",
+      "syntax_lines": [
+        "Line 1: for, n, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon.",
+        "Line 2: indent four spaces, if, n, equals equals, 3, colon.",
+        "Line 3: indent eight spaces, continue.",
+        "Line 4: indent four spaces, print, open parenthesis, n, close parenthesis."
+      ],
+      "syntax_reading": "Line 1: for, n, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon. Line 2: indent four spaces, if, n, equals equals, 3, colon. Line 3: indent eight spaces, continue. Line 4: indent four spaces, print, open parenthesis, n, close parenthesis."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Skip 3 with continue, stop at 5 with break",
-        "explanation": "Line 1 is a comment explaining our goal with continue and break."
+        "code": "for n in range(1, 6):",
+        "explanation": "Line 1 loops n from 1 through 5."
       },
       {
         "line": 2,
-        "code": "for number in range(1, 7):",
-        "explanation": "Line 2 loops number from 1 through 6."
+        "code": "    if n == 3:",
+        "explanation": "Line 2 checks whether n equals 3."
       },
       {
         "line": 3,
-        "code": "    if number == 3:",
-        "explanation": "Line 3 checks whether number equals 3."
+        "code": "        continue",
+        "explanation": "Line 3 is indented eight spaces inside the if check and skips straight to the next number when n is 3."
       },
       {
         "line": 4,
-        "code": "        continue",
-        "explanation": "Line 4 is indented eight spaces inside the if check and skips straight to the next number when number is 3."
-      },
-      {
-        "line": 5,
-        "code": "    if number == 5:",
-        "explanation": "Line 5 checks whether number equals 5."
-      },
-      {
-        "line": 6,
-        "code": "        break",
-        "explanation": "Line 6 stops and exits the entire loop as soon as number reaches 5."
-      },
-      {
-        "line": 7,
-        "code": "    print(number)",
-        "explanation": "Line 7 prints number for any pass that was not skipped or stopped."
+        "code": "    print(n)",
+        "explanation": "Line 4 is indented four spaces and prints n for every number that was not skipped."
       }
     ],
-    "practice_prompt": "Try changing number == 3 to number == 2, or change number == 5 to number == 6, and click Run.",
-    "starter_code": "# Skip 3 with continue, stop at 5 with break\nfor number in range(1, 7):\n    if number == 3:\n        continue\n    if number == 5:\n        break\n    print(number)\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, write a for loop for n in range(1, 6) that skips 3 using if n == 3 and continue, and prints every other number.",
+    "practice_expected_output": [
       "1",
       "2",
-      "4"
+      "4",
+      "5"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",
@@ -373,28 +397,34 @@
       "Print the value stored inside a variable using print(name).",
       "Change a variable's value and run the file to hear the updated output."
     ],
+    "example": {
+      "title": "Store and print a name",
+      "code": "name = \"Ada\"\nprint(name)",
+      "behavior_explanation": "This two-line example creates a variable labeled name and stores the text Ada inside it. Then print outputs the value stored in name, so Python says Ada instead of the word name.",
+      "syntax_lines": [
+        "Line 1: name, equals, double quote, Ada, double quote.",
+        "Line 2: print, open parenthesis, name, close parenthesis."
+      ],
+      "syntax_reading": "Line 1: name, equals, double quote, Ada, double quote. Line 2: print, open parenthesis, name, close parenthesis."
+    },
     "code_walkthrough": [
       {
         "line": 1,
-        "code": "# Store a name, then print it",
-        "explanation": "Line 1 starts with a hash symbol, making it a comment that Python skips while explaining the goal to you."
+        "code": "name = \"Ada\"",
+        "explanation": "Line 1 creates a variable called name and stores the text Ada inside double quotation marks."
       },
       {
         "line": 2,
-        "code": "name = \"Ada\"",
-        "explanation": "Line 2 creates a variable called name and stores the text Ada inside double quotation marks."
-      },
-      {
-        "line": 3,
         "code": "print(name)",
-        "explanation": "Line 3 calls print, open parenthesis, name, close parenthesis, so Python outputs Ada."
+        "explanation": "Line 2 calls print, open parenthesis, name, close parenthesis, so Python outputs Ada."
       }
     ],
-    "practice_prompt": "Try changing \"Ada\" on line 2 to your own name, or add a second variable called greeting on line 4 and print it.",
-    "starter_code": "# Store a name, then print it\nname = \"Ada\"\nprint(name)\n",
-    "default_output": [
+    "practice_prompt": "In your empty code editor, create a variable called name set to double quote Ada double quote on line 1, then print name on line 2.",
+    "practice_expected_output": [
       "Ada"
     ],
+    "starter_code": "",
+    "default_output": [],
     "assessments": [
       {
         "name": "Assessment 1",

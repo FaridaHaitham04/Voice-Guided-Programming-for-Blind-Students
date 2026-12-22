@@ -32,7 +32,17 @@ from datetime import datetime, timedelta, timezone
 from pwdlib import PasswordHash
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from database import get_connection
+from database import check_db_health, get_connection
+from app.action_router import (
+    AssistantRouteRequest,
+    AssistantRouteResponse,
+    route_utterance,
+)
+from app.code_dictation import (
+    DictateCodeRequest,
+    DictateCodeResponse,
+    dictate_code_line,
+)
 from app.lessons_data import get_all_lessons, get_lesson_audio_path, get_lesson_by_id
 from app.tutor_context import build_messages, clean_for_speech, pop_complete_sentences
 from app.voice import (
@@ -57,6 +67,22 @@ security = HTTPBearer()
 
 DEFAULT_TUTOR_MODEL = "qwen2.5-coder:1.5b"
 _force_cpu_mode: bool = False
+
+NEW_EXAMPLE_PROMPT_PATH = (
+    Path(__file__).resolve().parent / "prompts" / "new_example_system.md"
+)
+PRACTICE_INTRO_PROMPT_PATH = (
+    Path(__file__).resolve().parent / "prompts" / "practice_intro_system.md"
+)
+
+
+def _load_new_example_prompt() -> str:
+    return NEW_EXAMPLE_PROMPT_PATH.read_text(encoding="utf-8").strip()
+
+
+def _load_practice_intro_prompt() -> str:
+    return PRACTICE_INTRO_PROMPT_PATH.read_text(encoding="utf-8").strip()
+
 
 app = FastAPI(
     title="BlindCode Tutor API",
@@ -124,6 +150,46 @@ def get_current_student(
         )
 
 
+@app.post("/api/auth/welcome-lesson-played", tags=["authentication"])
+def mark_welcome_lesson_played(
+    current_student: dict = Depends(get_current_student),
+):
+    student_id = current_student["student_id"]
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            UPDATE Students
+            SET WelcomeLessonPlayCount =
+                CASE
+                    WHEN WelcomeLessonPlayCount < 4
+                    THEN WelcomeLessonPlayCount + 1
+                    ELSE 4
+                END
+            OUTPUT INSERTED.WelcomeLessonPlayCount
+            WHERE StudentID = ?
+            """,
+            student_id,
+        )
+
+        result = cursor.fetchone()
+        conn.commit()
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found."
+        )
+
+    return {
+        "message": "Welcome lesson playback recorded.",
+        "welcome_lesson_play_count": result[0],
+        "should_auto_play_welcome": result[0] < 4,
+    }
+
+
 @app.post("/api/auth/register", tags=["authentication"])
 def register_student(request: RegisterRequest):
     name = request.name.strip()
@@ -168,8 +234,11 @@ def register_student(request: RegisterRequest):
             "student_id": student_id,
             "name": name,
             "email": email,
+            "welcome_lesson_play_count": 0,
+            "should_auto_play_welcome": True,
         },
     }
+
 
 
 @app.post("/api/auth/login", tags=["authentication"])
@@ -181,7 +250,12 @@ def login_student(request: LoginRequest):
 
         cursor.execute(
             """
-            SELECT StudentID, Name, Email, PasswordHash
+            SELECT
+                StudentID,
+                Name,
+                Email,
+                PasswordHash,
+                WelcomeLessonPlayCount
             FROM Students
             WHERE Email = ?
             """,
@@ -208,9 +282,10 @@ def login_student(request: LoginRequest):
             "student_id": student.StudentID,
             "name": student.Name,
             "email": student.Email,
+            "welcome_lesson_play_count": student.WelcomeLessonPlayCount,
+            "should_auto_play_welcome": student.WelcomeLessonPlayCount < 4,
         },
     }
-
 
 @app.post("/api/drafts", tags=["drafts"])
 def save_code_draft(
@@ -299,12 +374,14 @@ def health() -> dict:
     """
     Liveness check.
 
-    Returns status, configured tutor model, and open-source STT/TTS readiness.
+    Returns status, configured tutor model, open-source STT/TTS readiness,
+    and SQL Server database connectivity status.
     """
     return {
         "status": "ok",
         "tutor_model": os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL),
         "voice": get_voice_capabilities(),
+        "database": check_db_health(),
     }
 
 
@@ -354,6 +431,192 @@ def get_lesson_audio(lesson_id: str):
     return Response(content=wav_bytes, media_type="audio/wav")
 
 
+# --- App-Wide Assistant Action Router ------------------------------------- #
+
+
+@app.post("/api/assistant/route", response_model=AssistantRouteResponse, tags=["assistant"])
+def route_assistant_command(request: AssistantRouteRequest) -> AssistantRouteResponse:
+    """
+    Route a student's spoken utterance (from "Hey, Vision" or manual voice)
+    into one or more structured app actions or a tutor Q&A turn.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
+    return route_utterance(
+        request,
+        client_factory=get_ollama_client,
+        model=selected_model,
+        chat_fn=_chat_sync_with_fallback,
+        is_qwen3_fn=is_qwen3,
+        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+        num_gpu=num_gpu,
+    )
+
+
+# --- Practice Intro & Voice Code Dictation Endpoints ---------------------- #
+
+
+class PracticeIntroduceRequest(BaseModel):
+    lesson_id: str | None = None
+    lesson_title: str = ""
+    practice_prompt: str = ""
+    objectives: list[str] = Field(default_factory=list)
+
+
+def _build_practice_intro_fallback(
+    lesson_title: str,
+    practice_prompt: str,
+    objectives: list[str],
+) -> list[str]:
+    """Build deterministic spoken sentences if Ollama is unavailable."""
+    title = (lesson_title or "this lesson").strip()
+    sentences = [f"Welcome to the practice task for {title}."]
+    if practice_prompt and practice_prompt.strip():
+        sentences.append(clean_for_speech(f"Here is your task: {practice_prompt.strip()}"))
+    if objectives:
+        cleaned_goals = [clean_for_speech(g.strip()) for g in objectives if g and g.strip()]
+        if cleaned_goals:
+            sentences.append("Your goals for this practice are: " + " ".join(cleaned_goals))
+    sentences.append(
+        "Your code editor is empty and ready for line 1. "
+        "Start working by dictating your answer line by line in the same syntax style you learned in the example, "
+        "such as saying indent four spaces, open parenthesis, close parenthesis, double quote, and colon. "
+        "Press Alt+D or say start dictating to begin, and say stop dictating or press Escape anytime."
+    )
+    return [s for s in sentences if s]
+
+
+@app.post("/api/practice/introduce", tags=["tutor"])
+def introduce_practice(request: PracticeIntroduceRequest) -> StreamingResponse:
+    """
+    Stream NDJSON sentences reading the full practice section aloud and
+    instructing the student to dictate their answer line by line into the
+    empty code editor. Falls back deterministically if Ollama is offline.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    lesson_title = request.lesson_title.strip()
+    practice_prompt = request.practice_prompt.strip()
+    objectives = list(request.objectives)
+
+    if request.lesson_id:
+        lesson = get_lesson_by_id(request.lesson_id)
+        if lesson:
+            if not lesson_title:
+                lesson_title = lesson.get("title", "")
+            if not practice_prompt:
+                practice_prompt = lesson.get("practice_prompt", "")
+            if not objectives:
+                objectives = list(lesson.get("objectives") or [])
+
+    fallback_sentences = _build_practice_intro_fallback(
+        lesson_title, practice_prompt, objectives
+    )
+
+    def _fallback_stream() -> Iterator[str]:
+        for sent in fallback_sentences:
+            yield json.dumps({"type": "sentence", "text": sent}) + "\n"
+        yield (
+            json.dumps(
+                {
+                    "type": "done",
+                    "reply": " ".join(fallback_sentences),
+                    "fallback": True,
+                    "model": selected_model,
+                }
+            )
+            + "\n"
+        )
+
+    context_block = json.dumps(
+        {
+            "lesson_title": lesson_title,
+            "practice_prompt": practice_prompt,
+            "objectives": objectives,
+            "editor_state": "empty",
+        },
+        ensure_ascii=False,
+    )
+    messages = [
+        {"role": "system", "content": _load_practice_intro_prompt()},
+        {"role": "user", "content": context_block},
+    ]
+
+    options: dict = {"temperature": 0.3, "num_predict": 380}
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    if _force_cpu_mode:
+        options["num_gpu"] = 0
+    elif raw_num_gpu != "":
+        options["num_gpu"] = int(raw_num_gpu)
+
+    chat_kwargs: dict = {
+        "options": options,
+        "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+    }
+    if is_qwen3(selected_model):
+        chat_kwargs["think"] = False
+
+    try:
+        client = get_ollama_client()
+        try:
+            stream_iter = client.chat(
+                model=selected_model,
+                messages=messages,
+                stream=True,
+                **chat_kwargs,
+            )
+        except Exception as e:
+            fallback = _build_fallback_kwargs(e, chat_kwargs)
+            if fallback is not None:
+                chat_kwargs = fallback
+                stream_iter = client.chat(
+                    model=selected_model,
+                    messages=messages,
+                    stream=True,
+                    **chat_kwargs,
+                )
+            else:
+                raise
+    except Exception:
+        return StreamingResponse(_fallback_stream(), media_type="application/x-ndjson")
+
+    retry_fn = lambda kw: client.chat(
+        model=selected_model,
+        messages=messages,
+        stream=True,
+        **kw,
+    )
+    return StreamingResponse(
+        _ndjson_tutor_stream(
+            stream_iter,
+            selected_model,
+            chat_kwargs=chat_kwargs,
+            retry_fn=retry_fn,
+        ),
+        media_type="application/x-ndjson",
+    )
+
+
+@app.post("/api/editor/dictate", response_model=DictateCodeResponse, tags=["editor"])
+def dictate_editor_line(request: DictateCodeRequest) -> DictateCodeResponse:
+    """
+    Convert a student's spoken Python line into exact indented Python code
+    with word-by-word spoken syntax feedback and optional syntax warnings.
+    """
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    raw_num_gpu = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    num_gpu = 0 if _force_cpu_mode else (int(raw_num_gpu) if raw_num_gpu != "" else None)
+    return dictate_code_line(
+        request,
+        client_factory=get_ollama_client,
+        model=selected_model,
+        chat_fn=_chat_sync_with_fallback,
+        is_qwen3_fn=is_qwen3,
+        keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+        num_gpu=num_gpu,
+    )
+
+
 # --- Tutor Endpoints ------------------------------------------------------- #
 
 
@@ -369,6 +632,23 @@ class TutorChatRequest(BaseModel):
     max_tokens: int | None = None
     temperature: float | None = None
 
+class NewExampleRequest(BaseModel):
+    lesson_id: str | None = None
+    lesson_title: str = ""
+    file_name: str = "main.py"
+    code: str = ""
+    user_message: str
+
+class NewExampleStep(BaseModel):
+    speech: str
+    code: str
+
+
+class NewExampleResponse(BaseModel):
+    introduction: str
+    steps: list[NewExampleStep]
+    code: str
+    model: str
 
 class TutorChatResponse(BaseModel):
     reply: str
@@ -574,6 +854,106 @@ def chat_with_tutor(request: TutorChatRequest) -> TutorChatResponse:
     )
 
 
+@app.post(
+    "/api/tutor/new-example",
+    response_model=NewExampleResponse,
+    tags=["tutor"],
+)
+def generate_new_example(
+    request: NewExampleRequest,
+) -> NewExampleResponse:
+    """Generate a new, structured Python example for voice-guided teaching."""
+
+    selected_model = os.getenv("TUTOR_MODEL", DEFAULT_TUTOR_MODEL)
+    lesson_title = request.lesson_title
+
+    if not lesson_title and request.lesson_id:
+        lesson = get_lesson_by_id(request.lesson_id)
+        if lesson:
+            lesson_title = lesson["title"]
+
+    system_prompt = _load_new_example_prompt()
+
+    user_context = {
+        "lesson_title": lesson_title,
+        "file_name": request.file_name,
+        "existing_editor_code_for_avoiding_duplication_only": request.code,
+        "student_request": request.user_message,
+    }
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": json.dumps(user_context, ensure_ascii=False),
+        },
+    ]
+
+    chat_kwargs = {
+        "format": "json",
+        "options": {
+            "temperature": 0.2,
+            "num_predict": 1200,
+        },
+        "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "30m"),
+    }
+
+    client = get_ollama_client()
+
+    response, _ = _chat_sync_with_fallback(
+        client,
+        selected_model,
+        messages,
+        chat_kwargs,
+    )
+
+    raw_reply = response.message.content or ""
+
+    try:
+        result_data = json.loads(raw_reply)
+        result = NewExampleResponse(
+            **result_data,
+            model=selected_model,
+        )
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an invalid new-example response. Please try again.",
+        ) from exc
+
+    if not result.introduction.strip() or not result.steps:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an incomplete new example.",
+        )
+
+    if not result.code.strip() or any(
+        not step.speech.strip() or not step.code
+        for step in result.steps
+    ):
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned an incomplete coding step.",
+        )
+
+    combined_steps = "".join(step.code for step in result.steps)
+
+    if combined_steps != result.code:
+        print("=== NEW EXAMPLE VALIDATION DEBUG ===", flush=True)
+        print("COMBINED STEPS:", repr(combined_steps), flush=True)
+        print("COMPLETE CODE:", repr(result.code), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned inconsistent coding steps. Please try again.",
+        )
+
+    result.introduction = clean_for_speech(result.introduction)
+    for step in result.steps:
+        step.speech = clean_for_speech(step.speech)
+
+    return result
+
+
 def _has_unclosed_think(text: str) -> bool:
     """Return True if an opening <think> tag has appeared without its closing tag yet."""
     lower = text.lower()
@@ -595,6 +975,7 @@ def _ndjson_tutor_stream(
     raw_chunks: list[str] = []
     sentence_buffer = ""
     last_done_reason = None
+    continuation_attempted = False
 
     def _consume(iterator):
         nonlocal sentence_buffer, last_done_reason
@@ -648,6 +1029,11 @@ def _ndjson_tutor_stream(
                     current_kwargs = fallback
                     current_iter = retry_fn(fallback)
                     continue
+                if raw_chunks and continue_fn is not None and not continuation_attempted:
+                    continuation_attempted = True
+                    partial = "".join(raw_chunks).rstrip()
+                    current_iter = continue_fn(f"{partial} ", current_kwargs)
+                    continue
                 raise
 
         full_so_far = "".join(raw_chunks)
@@ -656,10 +1042,7 @@ def _ndjson_tutor_stream(
                 raw_chunks.append(" ")
             if sentence_buffer and not sentence_buffer.endswith((" ", "\n")):
                 sentence_buffer += " "
-            try:
-                yield from _consume(continue_fn(full_so_far, current_kwargs))
-            except Exception:
-                pass
+            yield from _consume(continue_fn(full_so_far, current_kwargs))
 
         if sentence_buffer.strip():
             cleaned_tail = clean_for_speech(sentence_buffer)

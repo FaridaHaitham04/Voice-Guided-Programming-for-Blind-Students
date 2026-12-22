@@ -2,6 +2,7 @@
 import { useState } from "react";
 import AuthShell from "../components/AuthShell.jsx";
 import MicIcon from "../components/MicIcon.jsx";
+import { useVoiceActions, useVoiceAssistant } from "../voice/VoiceAssistantContext.jsx";
 import "./auth.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -13,6 +14,33 @@ export default function SignInPage({ onCreateAccount, onSignedIn }) {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("error");
   const [isLoading, setIsLoading] = useState(false);
+
+  const { speakText, repeatLastSpoken, interruptAll, setSpeechRate } =
+    useVoiceAssistant();
+
+  useVoiceActions(
+    {
+      "auth.go_signup": () => {
+        onCreateAccount();
+        return "Opening the create account page.";
+      },
+      "auth.go_signin": () => "You are already on the sign in page.",
+      "app.help": () =>
+        "You are on the BlindCode sign in page. Enter your email and password, or say create an account to register.",
+      "tutor.ask": ({ question } = {}) => {
+        const msg = question
+          ? `You are on the sign in page. Sign in with your email and password, or say create an account to open registration and start learning Python.`
+          : "You are on the sign in page.";
+        speakText(msg);
+      },
+      "tutor.stop": () => interruptAll(),
+      "tutor.repeat": () => repeatLastSpoken(),
+      "tutor.set_speed": ({ rate } = {}) => {
+        if (rate) setSpeechRate(rate);
+      },
+    },
+    { view: "signin" }
+  );
 
   function announce(text, type = "error") {
     setMessage(text);

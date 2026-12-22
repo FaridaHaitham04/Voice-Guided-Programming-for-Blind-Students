@@ -2,18 +2,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import LessonAudioPlayer from "../components/LessonAudioPlayer.jsx";
 import MicIcon from "../components/MicIcon.jsx";
+import VisionBar from "../components/VisionBar.jsx";
 import DEFAULT_LESSONS from "../data/lessonsData.json";
 import { highlightPython } from "../utils/highlightPython.js";
 import { runSimplePython } from "../utils/runPython.js";
+import {
+  API_BASE,
+  SPEECH_RATE_PRESETS,
+  useVoiceActions,
+  useVoiceAssistant,
+} from "../voice/VoiceAssistantContext.jsx";
 import "./workspace.css";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
-
-const SPEECH_RATE_PRESETS = {
-  slow: { label: "Slow (Clear)", lengthScale: 1.42, browserRate: 0.75 },
-  calm: { label: "Calm (Default)", lengthScale: 1.28, browserRate: 0.85 },
-  normal: { label: "Normal", lengthScale: 1.1, browserRate: 0.95 },
-};
+function describeIndentForSpeech(lineText) {
+  const leading = lineText.match(/^[ \t]*/)?.[0] || "";
+  const spaces = leading.replace(/\t/g, "    ").length;
+  const trimmed = lineText.trim();
+  if (!trimmed) return "blank line";
+  if (spaces > 0) return `indented ${spaces} spaces, ${trimmed}`;
+  return trimmed;
+}
 
 const INITIAL_FILES = {
   ...Object.fromEntries(DEFAULT_LESSONS.map((l) => [l.file, l.starter_code])),
@@ -33,47 +41,60 @@ export default function WorkspacePage({ user, onSignOut }) {
   const [lessons, setLessons] = useState(DEFAULT_LESSONS);
   const [files, setFiles] = useState(INITIAL_FILES);
   const [activeFile, setActiveFile] = useState(DEFAULT_LESSONS[0].file);
-  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file, "trial.py"]);
+  const [openFiles, setOpenFiles] = useState([DEFAULT_LESSONS[0].file]);
   const [activeLesson, setActiveLesson] = useState(DEFAULT_LESSONS[0].id);
   const [expandedModules, setExpandedModules] = useState({ "lesson-1": true });
   const [lessonTab, setLessonTab] = useState("script");
 
-  const [cursorLine, setCursorLine] = useState(3);
+  const [cursorLine, setCursorLine] = useState(1);
   const [output, setOutput] = useState(
-    DEFAULT_LESSONS[0].default_output || ["1", "2", "3", "4", "5"]
+    DEFAULT_LESSONS[0].starter_code ? DEFAULT_LESSONS[0].default_output || [] : []
   );
   const [chat, setChat] = useState(INITIAL_CHAT);
-  const [listening, setListening] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
-  const [announce, setAnnounce] = useState(`Opened ${DEFAULT_LESSONS[0].title}.`);
   const [tutorInput, setTutorInput] = useState("");
-  const [voiceCapabilities, setVoiceCapabilities] = useState({
-    faster_whisper_available: false,
-    piper_available: false,
-  });
-  const [speechRate, setSpeechRate] = useState("calm");
+  const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
+  const [welcomeAudioReady, setWelcomeAudioReady] = useState(false);
+  const [dictationActive, setDictationActive] = useState(false);
+
+  const {
+    speechRate,
+    setSpeechRate,
+    assistantState,
+    setAnnounce,
+    speakText,
+    speakSequence,
+    enqueueSpeechSentence,
+    cancelSpeech,
+    repeatLastSpoken,
+    interruptAll,
+    registerInterrupter,
+    processVoiceUtterance,
+    startCommandCapture,
+  } = useVoiceAssistant();
+
+  const listening = assistantState === "listening";
 
   // Draft saving and restoring
   const [dirtyFiles, setDirtyFiles] = useState({});
   const [draftLoadedFor, setDraftLoadedFor] = useState(null);
 
   const editorRef = useRef(null);
+  const lessonAudioRef = useRef(null);
+  const autoWelcomeAttemptedRef = useRef(false);
+  const tutorAbortRef = useRef(null);
+  const practiceAbortRef = useRef(null);
+  const lastPracticeIntroLessonRef = useRef(null);
+  const dictationActiveRef = useRef(false);
+  const consecutiveNoSpeechRef = useRef(0);
+  const latestCodeRef = useRef(INITIAL_FILES[DEFAULT_LESSONS[0].file] ?? "");
   const draftSaveTimerRef = useRef(null);
   const draftRequestIdRef = useRef(0);
   const draftSaveQueueRef = useRef(Promise.resolve());
   const chatEndRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const audioRef = useRef(null);
-  const audioUrlRef = useRef(null);
-  const speechEpochRef = useRef(0);
-  const speechPauseTimerRef = useRef(null);
-  const speechRateRef = useRef("calm");
-  const speechQueueRef = useRef([]);
-  const isSpeakingQueueRef = useRef(false);
 
   const code = files[activeFile] ?? "";
+  latestCodeRef.current = code;
 
   // Each student's lesson and practice files have separate draft IDs.
   const draftFileId = useMemo(() => {
@@ -106,6 +127,69 @@ export default function WorkspacePage({ user, onSignOut }) {
     currentLessonIndex < lessons.length - 1
       ? lessons[currentLessonIndex + 1]
       : null;
+
+  // Automatically play the welcome lesson for the first four successful starts.
+  useEffect(() => {
+    console.log("AUTO PLAY CHECK:", {
+  token: !!user?.token,
+  shouldAutoPlay: user?.should_auto_play_welcome,
+  lesson: currentLesson?.id,
+  audioReady: welcomeAudioReady,
+  attempted: autoWelcomeAttemptedRef.current,
+});
+    if (
+      !user?.token ||
+      user?.should_auto_play_welcome !== true ||
+      currentLesson?.id !== "getting-started" ||
+      !welcomeAudioReady ||
+      autoWelcomeAttemptedRef.current
+    ) {
+      return;
+    }
+
+    // Prevent duplicate attempts during the same workspace session.
+    autoWelcomeAttemptedRef.current = true;
+
+    async function startWelcomeLesson() {
+      try {
+        const started = await lessonAudioRef.current?.play();
+
+        // Do not update the database if audio did not start.
+        if (!started) {
+          return;
+        }
+
+        const response = await fetch(
+          `${API_BASE}/api/auth/welcome-lesson-played`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${user.token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Could not update welcome lesson play count.");
+        }
+
+        setAnnounce("Welcome lesson playback started.");
+      } catch (error) {
+        console.error("Automatic welcome lesson playback:", error);
+        setAnnounce(
+          "Automatic playback was unavailable. You can start the welcome lesson using the Play button."
+        );
+      }
+    }
+
+    startWelcomeLesson();
+  }, [
+    user?.token,
+    user?.should_auto_play_welcome,
+    currentLesson?.id,
+    setAnnounce,
+    welcomeAudioReady,
+  ]);
 
   const modules = useMemo(() => {
     const map = new Map();
@@ -298,11 +382,11 @@ export default function WorkspacePage({ user, onSignOut }) {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat]);
 
-  // Sync structured lessons and backend voice capabilities on mount.
+  // Sync structured lessons on mount.
   useEffect(() => {
     let active = true;
 
-    async function syncBackend() {
+    async function syncLessons() {
       try {
         const res = await fetch(`${API_BASE}/api/lessons`);
 
@@ -316,211 +400,53 @@ export default function WorkspacePage({ user, onSignOut }) {
       } catch {
         // Offline mode keeps DEFAULT_LESSONS.
       }
-
-      try {
-        const res = await fetch(`${API_BASE}/api/health`);
-
-        if (res.ok) {
-          const data = await res.json();
-
-          if (active && data?.voice) {
-            setVoiceCapabilities(data.voice);
-          }
-        }
-      } catch {
-        // Browser Web Speech remains available as fallback.
-      }
     }
 
-    syncBackend();
+    syncLessons();
 
     return () => {
       active = false;
     };
   }, []);
 
-  function cancelSpeech() {
-    speechEpochRef.current += 1;
-    speechQueueRef.current = [];
-    isSpeakingQueueRef.current = false;
-
-    if (speechPauseTimerRef.current) {
-      clearTimeout(speechPauseTimerRef.current);
-      speechPauseTimerRef.current = null;
-    }
-
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current = null;
-    }
-
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-  }
-
-  function scheduleNextSentence(epoch, onFinished) {
-    if (speechEpochRef.current !== epoch) return;
-
-    if (speechQueueRef.current.length === 0) {
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    speechPauseTimerRef.current = setTimeout(() => {
-      speechPauseTimerRef.current = null;
-
-      if (speechEpochRef.current === epoch) {
-        pumpSpeechQueue(onFinished);
+  // Register global interruption handler so "Hey, Vision" or Escape stops
+  // lesson playback, streaming tutor/practice narration, and dictation mode.
+  // Passing reason === "capture" keeps continuous dictation alive between lines.
+  useEffect(() => {
+    return registerInterrupter((reason) => {
+      lessonAudioRef.current?.pause();
+      if (tutorAbortRef.current) {
+        tutorAbortRef.current.abort();
+        tutorAbortRef.current = null;
+        setIsThinking(false);
       }
-    }, 250);
-  }
-
-  function pickPreferredEnglishVoice(voices) {
-    if (!Array.isArray(voices) || voices.length === 0) return null;
-
-    const enVoices = voices.filter(
-      (v) => v.lang && v.lang.toLowerCase().startsWith("en")
-    );
-
-    return (
-      enVoices.find((v) => /natural|neural|google|aria|jenny|guy/i.test(v.name)) ||
-      enVoices[0] ||
-      null
-    );
-  }
-
-  function speakWithBrowser(text, epoch, onFinished) {
-    if (typeof window === "undefined" || !window.speechSynthesis) {
-      speechQueueRef.current = [];
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    const preset =
-      SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm;
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = preset.browserRate;
-
-    const preferred = pickPreferredEnglishVoice(
-      window.speechSynthesis.getVoices()
-    );
-
-    if (preferred) {
-      utterance.voice = preferred;
-    }
-
-    const next = () => scheduleNextSentence(epoch, onFinished);
-
-    utterance.onend = next;
-    utterance.onerror = next;
-
-    window.speechSynthesis.speak(utterance);
-  }
-
-  async function pumpSpeechQueue(onFinished) {
-    if (speechQueueRef.current.length === 0) {
-      isSpeakingQueueRef.current = false;
-      if (onFinished) onFinished();
-      return;
-    }
-
-    const epoch = speechEpochRef.current;
-    isSpeakingQueueRef.current = true;
-
-    const nextText = speechQueueRef.current.shift();
-
-    const preset =
-      SPEECH_RATE_PRESETS[speechRateRef.current] || SPEECH_RATE_PRESETS.calm;
-
-    if (voiceCapabilities.piper_available) {
-      try {
-        const res = await fetch(`${API_BASE}/api/tts`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: nextText,
-            length_scale: preset.lengthScale,
-          }),
-        });
-
-        if (speechEpochRef.current !== epoch) return;
-
-        if (res.ok) {
-          const blob = await res.blob();
-
-          if (speechEpochRef.current !== epoch) return;
-
-          const url = URL.createObjectURL(blob);
-          audioUrlRef.current = url;
-
-          const audio = new Audio(url);
-          audioRef.current = audio;
-
-          const finishClip = () => {
-            if (audioUrlRef.current === url) {
-              URL.revokeObjectURL(url);
-              audioUrlRef.current = null;
-            }
-
-            if (audioRef.current === audio) {
-              audioRef.current = null;
-            }
-
-            scheduleNextSentence(epoch, onFinished);
-          };
-
-          audio.onended = finishClip;
-          audio.onerror = finishClip;
-
-          await audio.play();
-          return;
-        }
-      } catch {
-        if (speechEpochRef.current !== epoch) return;
+      if (practiceAbortRef.current) {
+        practiceAbortRef.current.abort();
+        practiceAbortRef.current = null;
       }
-    }
-
-    speakWithBrowser(nextText, epoch, onFinished);
-  }
-
-  function speakText(text, onFinished) {
-    if (!text) return;
-
-    cancelSpeech();
-    speechQueueRef.current.push(text);
-    pumpSpeechQueue(onFinished);
-  }
-
-  function enqueueSpeechSentence(sentence) {
-    const clean = (sentence || "").trim();
-
-    if (!clean) return;
-
-    speechQueueRef.current.push(clean);
-
-    if (!isSpeakingQueueRef.current) {
-      pumpSpeechQueue();
-    }
-  }
+      if (reason !== "capture" && dictationActiveRef.current) {
+        dictationActiveRef.current = false;
+        consecutiveNoSpeechRef.current = 0;
+        setDictationActive(false);
+      }
+    });
+  }, [registerInterrupter]);
 
   function computeOutputForFile(fileName, sourceText) {
+    if (!sourceText || !sourceText.trim()) {
+      return [];
+    }
     const result = runSimplePython(sourceText);
 
     if (result.length > 0) return result;
 
     const matchedLesson = lessons.find((l) => l.file === fileName);
 
-    if (matchedLesson && Array.isArray(matchedLesson.default_output)) {
+    if (
+      matchedLesson &&
+      matchedLesson.starter_code &&
+      Array.isArray(matchedLesson.default_output)
+    ) {
       return matchedLesson.default_output;
     }
 
@@ -593,7 +519,8 @@ export default function WorkspacePage({ user, onSignOut }) {
     setAnnounce(`Opened ${lesson.title}. ${lesson.summary}`);
   }
 
-  function updateCode(next) {
+  function updateCode(next, explicitCursorLine) {
+    latestCodeRef.current = next;
     setFiles((current) => ({
       ...current,
       [activeFile]: next,
@@ -604,6 +531,11 @@ export default function WorkspacePage({ user, onSignOut }) {
       [activeFile]: true,
     }));
 
+    if (typeof explicitCursorLine === "number") {
+      setCursorLine(Math.max(1, explicitCursorLine));
+      return;
+    }
+
     const line = next
       .slice(0, editorRef.current?.selectionStart || 0)
       .split("\n").length;
@@ -612,11 +544,534 @@ export default function WorkspacePage({ user, onSignOut }) {
   }
 
   function runCode() {
-    const result = runSimplePython(files[activeFile] ?? "");
-
-    setOutput(result.length ? result : ["(no output)"]);
+    const source = latestCodeRef.current;
+    if (!source || !source.trim()) {
+      setOutput([]);
+      setAnnounce(`${activeFile} is empty.`);
+      return ["(no output)"];
+    }
+    const result = runSimplePython(source);
+    const nextOutput = result.length ? result : ["(no output)"];
+    setOutput(nextOutput);
     setAnnounce(`Ran ${activeFile}. ${result.length} output lines.`);
+    return nextOutput;
   }
+
+  // --- 2-Way Lesson Example Playback ---------------------------------------
+  function speakExampleBehavior(lesson = currentLesson) {
+    const text = lesson?.example?.behavior_explanation;
+    if (!text) {
+      speakText("This lesson does not have a code example yet.");
+      return;
+    }
+    lessonAudioRef.current?.pause();
+    stopDictationMode();
+    setAnnounce(text);
+    speakText(text);
+  }
+
+  function speakExampleSyntax(lesson = currentLesson) {
+    const syntaxLines = lesson?.example?.syntax_lines;
+    const syntaxReading = lesson?.example?.syntax_reading;
+    if (!syntaxReading && (!Array.isArray(syntaxLines) || syntaxLines.length === 0)) {
+      speakText("This lesson does not have a syntax breakdown yet.");
+      return;
+    }
+    lessonAudioRef.current?.pause();
+    stopDictationMode();
+    const items =
+      Array.isArray(syntaxLines) && syntaxLines.length > 0
+        ? syntaxLines
+        : [syntaxReading];
+    setAnnounce(items.join(" "));
+    speakSequence(items);
+  }
+
+  function speakExampleBoth(lesson = currentLesson) {
+    const ex = lesson?.example;
+    if (!ex) {
+      speakText("This lesson does not have a code example yet.");
+      return;
+    }
+    lessonAudioRef.current?.pause();
+    stopDictationMode();
+    const sequence = [
+      ex.behavior_explanation,
+      "Now let us read the exact Python syntax word by word.",
+      ...(Array.isArray(ex.syntax_lines) && ex.syntax_lines.length > 0
+        ? ex.syntax_lines
+        : [ex.syntax_reading]),
+    ].filter(Boolean);
+    setAnnounce(sequence.join(" "));
+    speakSequence(sequence);
+  }
+
+  // --- Practice Auto-Narration ---------------------------------------------
+  function buildLocalPracticeIntro(lesson) {
+    const title = lesson?.title || "this lesson";
+    const parts = [`Welcome to the practice task for ${title}.`];
+    if (lesson?.practice_prompt) {
+      parts.push(`Here is your task: ${lesson.practice_prompt}`);
+    }
+    if (Array.isArray(lesson?.objectives) && lesson.objectives.length > 0) {
+      parts.push(`Your goals are: ${lesson.objectives.join(" ")}`);
+    }
+    parts.push(
+      "Your code editor is empty and ready for line 1. " +
+        "Start working by dictating your answer line by line in the exact syntax style you learned in the example, " +
+        "such as saying indent four spaces, open parenthesis, close parenthesis, double quote, and colon. " +
+        "Press Alt+D or say start dictating to begin, and say stop dictating or press Escape anytime."
+    );
+    return parts;
+  }
+
+  async function introducePractice(lesson = currentLesson) {
+    if (!lesson || lesson.id === "getting-started") return;
+
+    lessonAudioRef.current?.pause();
+    cancelSpeech();
+    if (practiceAbortRef.current) {
+      practiceAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    practiceAbortRef.current = controller;
+
+    setTimeout(() => editorRef.current?.focus(), 80);
+
+    const payload = {
+      lesson_id: lesson.id,
+      lesson_title: lesson.title || "",
+      practice_prompt: lesson.practice_prompt || "",
+      objectives: Array.isArray(lesson.objectives) ? lesson.objectives : [],
+    };
+
+    const collected = [];
+    setChat((current) => [
+      ...current,
+      { from: "ai", text: "Preparing your practice task...", audio: true, streaming: true },
+    ]);
+
+    const updateLastBubble = (nextText, streaming = false) => {
+      setChat((current) => {
+        if (current.length === 0) return current;
+        const next = [...current];
+        const last = next[next.length - 1];
+        if (last.from === "ai") {
+          next[next.length - 1] = { ...last, text: nextText, audio: true, streaming };
+        }
+        return next;
+      });
+    };
+
+    try {
+      const resp = await fetch(`${API_BASE}/api/practice/introduce`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok || !resp.body) {
+        throw new Error("Practice narration endpoint unavailable.");
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalReply = "";
+
+      const handleLine = (rawLine) => {
+        const cleanedLine = rawLine.trim();
+        if (!cleanedLine) return;
+        const evt = JSON.parse(cleanedLine);
+        if (evt.type === "sentence" && evt.text) {
+          collected.push(evt.text);
+          updateLastBubble(collected.join(" "), true);
+          enqueueSpeechSentence(evt.text);
+        } else if (evt.type === "done") {
+          finalReply = evt.reply || collected.join(" ");
+        } else if (evt.type === "error") {
+          throw new Error(evt.detail || "Practice narration error");
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const linesOut = buffer.split("\n");
+        buffer = linesOut.pop() ?? "";
+        for (const line of linesOut) {
+          handleLine(line);
+        }
+      }
+      if (buffer.trim()) handleLine(buffer);
+
+      const resolved = finalReply || collected.join(" ") || buildLocalPracticeIntro(lesson).join(" ");
+      updateLastBubble(resolved, false);
+      setAnnounce(resolved);
+      if (collected.length === 0) {
+        speakText(resolved);
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      const fallbackParts = buildLocalPracticeIntro(lesson);
+      const fallbackText = fallbackParts.join(" ");
+      updateLastBubble(fallbackText, false);
+      setAnnounce(fallbackText);
+      speakSequence(fallbackParts);
+    } finally {
+      if (practiceAbortRef.current === controller) {
+        practiceAbortRef.current = null;
+      }
+    }
+  }
+
+  // Automatically read the full practice task & objectives when entering Practice tab.
+  useEffect(() => {
+    if (lessonTab === "practice" && !isGettingStartedLesson && currentLesson) {
+      if (lastPracticeIntroLessonRef.current !== currentLesson.id) {
+        lastPracticeIntroLessonRef.current = currentLesson.id;
+        introducePractice(currentLesson);
+      }
+    } else {
+      lastPracticeIntroLessonRef.current = null;
+      if (practiceAbortRef.current) {
+        practiceAbortRef.current.abort();
+        practiceAbortRef.current = null;
+      }
+    }
+  }, [lessonTab, currentLesson?.id, isGettingStartedLesson]);
+
+  // --- Continuous Line-by-Line Voice Dictation -----------------------------
+  function readAllLinesText(source = latestCodeRef.current) {
+    const trimmed = (source || "").trimEnd();
+    if (!trimmed) return `${activeFile} is empty.`;
+    return trimmed
+      .split("\n")
+      .map((text, idx) => `Line ${idx + 1}: ${describeIndentForSpeech(text)}`)
+      .join(". ");
+  }
+
+  function deleteEditorLine(targetLine = null) {
+    const source = latestCodeRef.current || "";
+    if (!source.trim()) {
+      return "Your code editor is already empty.";
+    }
+    const rawLines = source.replace(/\n$/, "").split("\n");
+    const idx =
+      targetLine !== null && targetLine !== undefined
+        ? Number(targetLine)
+        : rawLines.length;
+    if (!Number.isFinite(idx) || idx < 1 || idx > rawLines.length) {
+      return `Line ${targetLine} does not exist. You have ${rawLines.length} lines.`;
+    }
+    const removed = rawLines.splice(idx - 1, 1)[0];
+    const nextCode = rawLines.join("\n");
+    updateCode(nextCode, Math.max(1, rawLines.length));
+    setOutput(computeOutputForFile(activeFile, nextCode));
+    return `Removed line ${idx}, which was ${describeIndentForSpeech(removed)}.`;
+  }
+
+  function clearEditorCode() {
+    updateCode("", 1);
+    setOutput([]);
+    return "Editor cleared. Ready for line 1.";
+  }
+
+  function checkPracticeCode() {
+    const source = latestCodeRef.current || "";
+    if (!source.trim()) {
+      return "Your code editor is empty. Press Alt+D or say start dictating to begin writing line 1.";
+    }
+    const actual = runSimplePython(source);
+    setOutput(actual.length ? actual : ["(no output)"]);
+    const expected = Array.isArray(currentLesson?.practice_expected_output)
+      ? currentLesson.practice_expected_output
+      : [];
+    if (expected.length === 0) {
+      return actual.length
+        ? `Your code ran and printed: ${actual.join(", ")}.`
+        : "Your code ran, but produced no output yet.";
+    }
+    const matches =
+      actual.length === expected.length &&
+      actual.every((val, i) => String(val).trim() === String(expected[i]).trim());
+    if (matches) {
+      return `Awesome work! Your code printed ${actual.join(", ")}, which matches the practice goal perfectly!`;
+    }
+    return `Your code printed ${
+      actual.length ? actual.join(", ") : "nothing"
+    }, while this practice expects ${expected.join(", ")}. Would you like me to read your code line by line or give you a hint?`;
+  }
+
+  function stopDictationMode(message = "") {
+    dictationActiveRef.current = false;
+    consecutiveNoSpeechRef.current = 0;
+    setDictationActive(false);
+    if (message) {
+      setAnnounce(message);
+      speakText(message);
+    }
+  }
+
+  function captureNextDictationLine() {
+    if (!dictationActiveRef.current) return;
+    startCommandCapture({
+      onTranscript: handleDictationTranscript,
+      onNoSpeech: handleDictationNoSpeech,
+    });
+  }
+
+  function handleDictationNoSpeech() {
+    if (!dictationActiveRef.current) return;
+    consecutiveNoSpeechRef.current += 1;
+    if (consecutiveNoSpeechRef.current >= 2) {
+      stopDictationMode();
+      const msg =
+        "I did not hear a line, so I paused dictation mode. Press Alt+D or say start dictating whenever you are ready.";
+      setAnnounce(msg);
+      speakText(msg);
+      return;
+    }
+    const msg = "I did not catch that line. Please speak the line again, or say stop dictating.";
+    setAnnounce(msg);
+    speakText(msg, () => {
+      if (dictationActiveRef.current) captureNextDictationLine();
+    });
+  }
+
+  async function dictateAndApplyLine(utterance, { lineNumber = null, continueLoop = false } = {}) {
+    const cleanUtterance = (utterance || "").trim();
+    if (!cleanUtterance) return;
+
+    try {
+      const resp = await fetch(`${API_BASE}/api/editor/dictate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          utterance: cleanUtterance,
+          lesson_id: currentLesson?.id || activeLesson,
+          existing_code: latestCodeRef.current,
+          target_line: lineNumber,
+        }),
+      });
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => null);
+        throw new Error(errData?.detail || "Could not convert that spoken line.");
+      }
+      const data = await resp.json();
+      const codeLine = data.code_line ?? "";
+      if (!codeLine.trim()) {
+        const retryMsg = "I could not hear valid Python code on that line. Please try saying it again.";
+        setAnnounce(retryMsg);
+        speakText(retryMsg, () => {
+          if (continueLoop && dictationActiveRef.current) captureNextDictationLine();
+        });
+        return;
+      }
+
+      const currentSource = latestCodeRef.current || "";
+      let nextCode = "";
+      let appliedLineNum = 1;
+
+      if (lineNumber !== null && Number.isFinite(Number(lineNumber)) && Number(lineNumber) >= 1) {
+        const targetIdx = Number(lineNumber);
+        const rawLines = currentSource.trim() ? currentSource.replace(/\n$/, "").split("\n") : [];
+        while (rawLines.length < targetIdx) {
+          rawLines.push("");
+        }
+        rawLines[targetIdx - 1] = codeLine;
+        nextCode = rawLines.join("\n");
+        appliedLineNum = targetIdx;
+      } else if (!currentSource.trim()) {
+        nextCode = codeLine;
+        appliedLineNum = 1;
+      } else {
+        const rawLines = currentSource.replace(/\n$/, "").split("\n");
+        rawLines.push(codeLine);
+        nextCode = rawLines.join("\n");
+        appliedLineNum = rawLines.length;
+      }
+
+      updateCode(nextCode, appliedLineNum);
+      setOutput(computeOutputForFile(activeFile, nextCode));
+
+      const warningPart = data.warning ? ` ${data.warning}` : "";
+      const readyPart =
+        continueLoop && dictationActiveRef.current
+          ? ` Ready for line ${appliedLineNum + 1}.`
+          : "";
+      const actionVerb = lineNumber !== null ? "updated to" : "added";
+      const confirmMsg = `Line ${appliedLineNum} ${actionVerb}: ${data.spoken_syntax}.${warningPart}${readyPart}`;
+
+      setAnnounce(confirmMsg);
+      setChat((current) => [
+        ...current,
+        { from: "ai", text: confirmMsg, audio: true },
+      ]);
+
+      speakText(confirmMsg, () => {
+        if (continueLoop && dictationActiveRef.current) {
+          captureNextDictationLine();
+        }
+      });
+    } catch (err) {
+      const msg = err?.message || "Could not add that line. Please try again.";
+      setAnnounce(msg);
+      speakText(msg, () => {
+        if (continueLoop && dictationActiveRef.current) {
+          captureNextDictationLine();
+        }
+      });
+    }
+  }
+
+  async function handleDictationTranscript(rawTranscript) {
+    consecutiveNoSpeechRef.current = 0;
+    const text = (rawTranscript || "").trim();
+    const norm = text
+      .toLowerCase()
+      .replace(/[?!.,;:'"-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!norm) {
+      handleDictationNoSpeech();
+      return;
+    }
+
+    if (
+      /^(stop dictating|stop dictation|exit dictation|finish dictating|done dictating|i am done|done|stop|cancel|quiet|never mind)$/.test(
+        norm
+      )
+    ) {
+      stopDictationMode("Dictation mode stopped.");
+      return;
+    }
+
+    if (/^(run|run code|run my code|execute|execute code)$/.test(norm)) {
+      stopDictationMode();
+      const linesOut = runCode();
+      const msg =
+        linesOut.length === 1 && linesOut[0] === "(no output)"
+          ? `Ran ${activeFile}. There was no output.`
+          : `Ran ${activeFile}. Output is: ${linesOut.join(", ")}.`;
+      setAnnounce(msg);
+      speakText(msg);
+      return;
+    }
+
+    if (/^(check|check code|check my code|check my answer|verify my code|is my code right)$/.test(norm)) {
+      stopDictationMode();
+      const msg = checkPracticeCode();
+      setAnnounce(msg);
+      speakText(msg);
+      return;
+    }
+
+    if (/^(delete last line|undo|undo line|undo last line|remove last line)$/.test(norm)) {
+      const msg = `${deleteEditorLine(null)} Ready for your next line.`;
+      setAnnounce(msg);
+      speakText(msg, () => {
+        if (dictationActiveRef.current) captureNextDictationLine();
+      });
+      return;
+    }
+
+    if (/^(clear editor|clear code|clear my code|empty editor|start over)$/.test(norm)) {
+      const msg = clearEditorCode();
+      setAnnounce(msg);
+      speakText(msg, () => {
+        if (dictationActiveRef.current) captureNextDictationLine();
+      });
+      return;
+    }
+
+    if (/^(read code|read my code|read all code|read my lines)$/.test(norm)) {
+      const msg = `${readAllLinesText()} Ready for your next line.`;
+      setAnnounce(msg);
+      speakText(msg, () => {
+        if (dictationActiveRef.current) captureNextDictationLine();
+      });
+      return;
+    }
+
+    if (/^(read practice|repeat practice|read practice task|read the practice)$/.test(norm)) {
+      stopDictationMode();
+      introducePractice(currentLesson);
+      return;
+    }
+
+    const replaceMatch = text.match(/^\s*replace\s+line\s+(\d+)\s+with\s+(.+)$/i);
+    if (replaceMatch) {
+      await dictateAndApplyLine(replaceMatch[2], {
+        lineNumber: Number(replaceMatch[1]),
+        continueLoop: true,
+      });
+      return;
+    }
+
+    if (/^(hey vision|hi vision|okay vision|what is|what does|why |how do |how does |explain )/.test(norm)) {
+      stopDictationMode();
+      processVoiceUtterance(text);
+      return;
+    }
+
+    await dictateAndApplyLine(text, { continueLoop: true });
+  }
+
+  function startDictationMode() {
+    if (isGettingStartedLesson) {
+      const firstCoding = lessons.find((l) => l.id !== "getting-started");
+      if (firstCoding) {
+        lastPracticeIntroLessonRef.current = firstCoding.id;
+        selectLesson(firstCoding);
+        setLessonTab("practice");
+      }
+    } else if (lessonTab !== "practice") {
+      lastPracticeIntroLessonRef.current = currentLesson?.id || null;
+      setLessonTab("practice");
+    }
+
+    if (practiceAbortRef.current) {
+      practiceAbortRef.current.abort();
+      practiceAbortRef.current = null;
+    }
+    lessonAudioRef.current?.pause();
+    cancelSpeech();
+
+    dictationActiveRef.current = true;
+    consecutiveNoSpeechRef.current = 0;
+    setDictationActive(true);
+    setTimeout(() => editorRef.current?.focus(), 60);
+
+    const existing = (latestCodeRef.current || "").trim();
+    const nextLine = existing
+      ? latestCodeRef.current.replace(/\n$/, "").split("\n").length + 1
+      : 1;
+    const msg = `Dictation mode is on. Speak line ${nextLine} now, or say stop dictating when you finish.`;
+    setAnnounce(msg);
+    speakText(msg, () => {
+      if (dictationActiveRef.current) captureNextDictationLine();
+    });
+  }
+
+  // Global Alt+D shortcut toggles Continuous Dictation Mode (even inside the editor).
+  useEffect(() => {
+    function handleDictationKey(event) {
+      if (event.altKey && event.key.toLowerCase() === "d") {
+        event.preventDefault();
+        if (dictationActiveRef.current) {
+          stopDictationMode("Dictation mode stopped.");
+        } else {
+          startDictationMode();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleDictationKey);
+    return () => window.removeEventListener("keydown", handleDictationKey);
+  }, [currentLesson?.id, isGettingStartedLesson, lessonTab]);
 
   async function askTutor(text) {
     if (!text || !text.trim() || isThinking) return;
@@ -624,6 +1079,11 @@ export default function WorkspacePage({ user, onSignOut }) {
     const trimmed = text.trim();
 
     cancelSpeech();
+    if (tutorAbortRef.current) {
+      tutorAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    tutorAbortRef.current = controller;
     setIsThinking(true);
 
     const history = chat.map((m) => ({
@@ -649,6 +1109,7 @@ export default function WorkspacePage({ user, onSignOut }) {
       history,
       user_message: trimmed,
     };
+    let streamedSentences = [];
 
     const updateLastBubble = (nextText, streaming = false) => {
       setChat((current) => {
@@ -675,6 +1136,7 @@ export default function WorkspacePage({ user, onSignOut }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (streamResp.ok && streamResp.body) {
@@ -682,7 +1144,6 @@ export default function WorkspacePage({ user, onSignOut }) {
         const decoder = new TextDecoder();
 
         let buffer = "";
-        let streamedSentences = [];
         let finalReply = "";
 
         const handleStreamLine = (rawLine) => {
@@ -748,6 +1209,7 @@ export default function WorkspacePage({ user, onSignOut }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -765,6 +1227,10 @@ export default function WorkspacePage({ user, onSignOut }) {
       setAnnounce(reply);
       speakText(reply);
     } catch (err) {
+      if (err?.name === "AbortError") {
+        updateLastBubble("Stopped.", false);
+        return;
+      }
       const detail =
         err?.message && !/failed to fetch/i.test(err.message)
           ? err.message
@@ -774,13 +1240,94 @@ export default function WorkspacePage({ user, onSignOut }) {
         detail ||
         "I could not connect to the tutor service. Please check that Ollama and the backend server are running.";
 
-      updateLastBubble(errorMsg, false);
-      setAnnounce(errorMsg);
-      speakText(errorMsg);
+      if (streamedSentences.length > 0) {
+        const partialReply = streamedSentences.join(" ");
+        const recoveryMsg =
+          "The tutor connection ended before the explanation was complete. Please ask me to continue.";
+        updateLastBubble(`${partialReply} ${recoveryMsg}`, false);
+        setAnnounce(recoveryMsg);
+        // Keep already queued tutor audio intact; append the recovery message
+        // after it instead of clearing the queue with speakText().
+        enqueueSpeechSentence(recoveryMsg);
+      } else {
+        updateLastBubble(errorMsg, false);
+        setAnnounce(errorMsg);
+        speakText(errorMsg);
+      }
     } finally {
+      if (tutorAbortRef.current === controller) {
+        tutorAbortRef.current = null;
+      }
       setIsThinking(false);
     }
   }
+
+
+async function generateNewExample(userMessage) {
+  if (!userMessage?.trim() || isThinking) return;
+
+  cancelSpeech();
+  setIsThinking(true);
+
+  const payload = {
+    lesson_id: currentLesson?.id || activeLesson,
+    lesson_title: currentLesson
+      ? currentLesson.title
+      : "Python Practice",
+    file_name: activeFile,
+    code,
+    user_message: userMessage.trim(),
+  };
+
+  try {
+    const response = await fetch(
+      `${API_BASE}/api/tutor/new-example`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(
+        errorData?.detail || "Could not generate a new example."
+      );
+    }
+
+    const data = await response.json();
+
+    console.log("Generated new example:", data);
+
+    setChat((current) => [
+      ...current,
+      { from: "ai", text: data.introduction, audio: false },
+    ]);
+
+    setAnnounce("A new example has been generated successfully.");
+
+    return data;
+  } catch (error) {
+    console.error("New example error:", error);
+
+    const message =
+      error.message || "Could not generate a new example.";
+
+    setChat((current) => [
+      ...current,
+      { from: "ai", text: message, audio: false },
+    ]);
+
+    setAnnounce(message);
+    return null;
+  } finally {
+    setIsThinking(false);
+  }
+} console.log("New example function is ready");
+
 
   function handleTutorSubmit(e) {
     e.preventDefault();
@@ -789,187 +1336,265 @@ export default function WorkspacePage({ user, onSignOut }) {
 
     const text = tutorInput;
     setTutorInput("");
-    askTutor(text);
+    processVoiceUtterance(text);
   }
 
-  async function listenWithWhisper() {
-    if (listening && mediaRecorderRef.current) {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {}
-
-      setListening(false);
-      return;
-    }
-
-    cancelSpeech();
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-
-      const recorder = new MediaRecorder(stream);
-
-      mediaRecorderRef.current = recorder;
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
+  // Register every workspace feature with the app-wide "Hey, Vision" router.
+  useVoiceActions(
+    {
+      "audio.play": async () => {
+        const ok = await lessonAudioRef.current?.play();
+        return ok ? "" : "Lesson audio could not start.";
+      },
+      "audio.pause": () => {
+        lessonAudioRef.current?.pause();
+        return "Paused lesson recording.";
+      },
+      "audio.stop": () => {
+        lessonAudioRef.current?.stop();
+        return "";
+      },
+      "audio.replay": async () => {
+        const ok = await lessonAudioRef.current?.replay();
+        return ok ? `Replaying ${currentLesson?.title || "lesson"}.` : "Could not replay lesson audio.";
+      },
+      "audio.seek_relative": ({ seconds = 15 } = {}) => {
+        const delta = Number(seconds) || 15;
+        lessonAudioRef.current?.seekRelative(delta);
+        return delta < 0
+          ? `Rewound ${Math.abs(delta)} seconds.`
+          : `Skipped forward ${delta} seconds.`;
+      },
+      "audio.set_speed": ({ rate = 1 } = {}) => {
+        const chosen = lessonAudioRef.current?.setSpeed(rate);
+        return `Lesson audio speed set to ${chosen || rate}x.`;
+      },
+      "audio.mute": () => {
+        lessonAudioRef.current?.setMuted(true);
+        return "Lesson audio muted.";
+      },
+      "audio.unmute": () => {
+        lessonAudioRef.current?.setMuted(false);
+        return "Lesson audio unmuted.";
+      },
+      "lesson.next": () => {
+        if (!nextLesson) {
+          return "You are already on the last lesson.";
         }
-      };
-
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        setListening(false);
-
-        const audioBlob = new Blob(audioChunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
-        });
-
-        if (!audioBlob.size) return;
-
-        setAnnounce("Transcribing your voice with Whisper...");
-
-        const formData = new FormData();
-        formData.append("file", audioBlob, "recording.webm");
-
+        selectLesson(nextLesson);
+        return `Moved to ${nextLesson.title}.`;
+      },
+      "lesson.previous": () => {
+        if (currentLessonIndex <= 0) {
+          return "You are already on the first lesson.";
+        }
+        const prevLesson = lessons[currentLessonIndex - 1];
+        selectLesson(prevLesson);
+        return `Moved back to ${prevLesson.title}.`;
+      },
+      "lesson.open": ({ lesson_id } = {}) => {
+        const found = lessons.find((l) => l.id === lesson_id);
+        if (!found) {
+          return "I could not find that lesson.";
+        }
+        selectLesson(found);
+        return `Opened ${found.title}.`;
+      },
+      "lesson.list": () => {
+        const titles = lessons.map((l) => l.title).join(", ");
+        return `Available lessons are: ${titles}.`;
+      },
+      "lesson.where_am_i": () => {
+        const tabLabel = lessonTab === "practice" ? "Practice Task and Code Editor" : "Lesson Script";
+        return `You are on ${currentLesson?.title || "a lesson"}, viewing the ${tabLabel}, in file ${activeFile}, cursor on line ${cursorLine}.`;
+      },
+      "tab.practice": () => {
+        if (isGettingStartedLesson) {
+          const firstCoding = lessons.find((l) => l.id !== "getting-started");
+          if (firstCoding) {
+            selectLesson(firstCoding);
+            setLessonTab("practice");
+            return `Opened ${firstCoding.title} practice task and code editor.`;
+          }
+          return "The Getting Started tutorial does not have a practice editor.";
+        }
+        setLessonTab("practice");
+        return `Switched to practice task for ${currentLesson?.title || "this lesson"}.`;
+      },
+      "tab.script": () => {
+        setLessonTab("script");
+        return `Switched to the lesson script for ${currentLesson?.title || "this lesson"}.`;
+      },
+      "file.open": ({ file_name } = {}) => {
+        if (!file_name || !(file_name in files)) {
+          return `File ${file_name || ""} was not found.`;
+        }
+        openFile(file_name);
+        if (!isGettingStartedLesson) {
+          setLessonTab("practice");
+        }
+        return `Opened ${file_name}.`;
+      },
+      "editor.focus": () => {
+        if (!isGettingStartedLesson) {
+          setLessonTab("practice");
+        }
+        setTimeout(() => editorRef.current?.focus(), 60);
+        return `Focused the code editor for ${activeFile} on line ${cursorLine}.`;
+      },
+      "code.run": () => {
+        const linesOut = runCode();
+        if (linesOut.length === 1 && linesOut[0] === "(no output)") {
+          return `Ran ${activeFile}. There was no output.`;
+        }
+        return `Ran ${activeFile}. Output is: ${linesOut.join(", ")}.`;
+      },
+      "code.read_output": () => {
+        if (!output || output.length === 0 || (output.length === 1 && output[0] === "(no output)")) {
+          return "There is no output yet.";
+        }
+        return `The output is: ${output.join(", ")}.`;
+      },
+      "code.read_line": ({ line = cursorLine } = {}) => {
+        const codeLines = (code || "").split("\n");
+        const idx = Math.max(1, Number(line) || cursorLine);
+        if (idx > codeLines.length) {
+          return `Line ${idx} does not exist. ${activeFile} has ${codeLines.length} lines.`;
+        }
+        return `Line ${idx} is ${describeIndentForSpeech(codeLines[idx - 1])}.`;
+      },
+      "code.read_all": () => {
+        const codeLines = (code || "").trimEnd().split("\n");
+        if (!codeLines.length || (codeLines.length === 1 && !codeLines[0])) {
+          return `${activeFile} is empty.`;
+        }
+        return codeLines
+          .map((text, idx) => `Line ${idx + 1}: ${describeIndentForSpeech(text)}`)
+          .join(". ");
+      },
+      "code.save": async () => {
         try {
-          const res = await fetch(`${API_BASE}/api/stt`, {
-            method: "POST",
-            body: formData,
+          await saveDraft(draftFileId, code);
+          return `Saved your code in ${activeFile}.`;
+        } catch {
+          return "Could not save your draft right now.";
+        }
+      },
+      "code.reset": () => {
+        stopDictationMode();
+        const starter = currentLesson?.starter_code ?? "";
+        updateCode(starter, 1);
+        setOutput(computeOutputForFile(activeFile, starter));
+        return starter
+          ? `Reset ${activeFile} back to starter code.`
+          : `Cleared ${activeFile} back to an empty editor.`;
+      },
+      "code.check": () => {
+        stopDictationMode();
+        return checkPracticeCode();
+      },
+      "example.explain": () => {
+        speakExampleBehavior(currentLesson);
+      },
+      "example.read_syntax": () => {
+        speakExampleSyntax(currentLesson);
+      },
+      "example.read_both": () => {
+        speakExampleBoth(currentLesson);
+      },
+      "practice.read": () => {
+        if (isGettingStartedLesson) {
+          const firstCoding = lessons.find((l) => l.id !== "getting-started");
+          if (firstCoding) {
+            lastPracticeIntroLessonRef.current = firstCoding.id;
+            selectLesson(firstCoding);
+            setLessonTab("practice");
+            introducePractice(firstCoding);
+          }
+          return "";
+        }
+        lastPracticeIntroLessonRef.current = currentLesson?.id || null;
+        setLessonTab("practice");
+        introducePractice(currentLesson);
+        return "";
+      },
+      "editor.start_dictation": () => {
+        startDictationMode();
+      },
+      "editor.stop_dictation": () => {
+        stopDictationMode("Dictation mode stopped.");
+      },
+      "editor.dictate_line": async ({ utterance } = {}) => {
+        if (utterance) {
+          await dictateAndApplyLine(utterance, { continueLoop: dictationActiveRef.current });
+        }
+      },
+      "editor.replace_line": async ({ line, utterance } = {}) => {
+        if (utterance && line) {
+          await dictateAndApplyLine(utterance, {
+            lineNumber: Number(line),
+            continueLoop: dictationActiveRef.current,
           });
-
-          if (!res.ok) {
-            const errData = await res.json().catch(() => null);
-
-            throw new Error(
-              errData?.detail || `STT returned ${res.status}`
-            );
-          }
-
-          const data = await res.json();
-          const transcript = (data.text || "").trim();
-
-          if (transcript) {
-            askTutor(transcript);
-          } else {
-            const msg =
-              "I did not hear any speech in that recording. Please try again.";
-
-            setAnnounce(msg);
-            speakText(msg);
-          }
-        } catch (err) {
-          const msg =
-            err?.message && !/failed to fetch/i.test(err.message)
-              ? `Speech transcription failed: ${err.message}`
-              : "Could not transcribe audio. Check that the backend STT service is running.";
-
-          setAnnounce(msg);
-          speakText(msg);
         }
-      };
-
-      recorder.start();
-      setListening(true);
-
-      setAnnounce(
-        "Listening with Whisper. Click again when finished speaking."
-      );
-    } catch {
-      setListening(false);
-      setAnnounce("Microphone access was denied or unavailable.");
-    }
-  }
-
-  function listenToTutor() {
-    if (
-      voiceCapabilities.faster_whisper_available &&
-      navigator.mediaDevices?.getUserMedia &&
-      typeof window.MediaRecorder !== "undefined"
-    ) {
-      listenWithWhisper();
-      return;
-    }
-
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setAnnounce(
-        "Voice questions are not supported in this browser. Type a question instead."
-      );
-      return;
-    }
-
-    if (listening && recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-
-      setListening(false);
-      return;
-    }
-
-    cancelSpeech();
-
-    const recognition = new SpeechRecognition();
-
-    recognitionRef.current = recognition;
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    let handled = false;
-
-    recognition.onstart = () => {
-      setListening(true);
-      setAnnounce("Listening for your question. Speak now.");
-    };
-
-    recognition.onresult = (event) => {
-      if (handled) return;
-
-      const result = event.results[0];
-
-      if (result && result[0]) {
-        const transcript = result[0].transcript.trim();
-
-        if (transcript) {
-          handled = true;
-          setListening(false);
-          askTutor(transcript);
+      },
+      "editor.delete_line": ({ line = null } = {}) => {
+        return deleteEditorLine(line);
+      },
+      "editor.clear": () => {
+        return clearEditorCode();
+      },
+      "tutor.stop": () => {
+        interruptAll();
+      },
+      "tutor.repeat": () => {
+        repeatLastSpoken();
+      },
+      "tutor.set_speed": ({ rate } = {}) => {
+        const resolved = setSpeechRate(rate);
+        return `Tutor voice speed set to ${resolved}.`;
+      },
+      "tutor.teach": () => {
+        askTutor(
+          `Walk me through ${currentLesson?.title || "this lesson"} step by step and give me a small challenge.`
+        );
+      },
+      "tutor.ask": ({ question } = {}) => {
+        if (question) {
+          askTutor(question);
         }
-      }
-    };
+      },
 
-    recognition.onerror = (event) => {
-      setListening(false);
-
-      if (event.error !== "no-speech") {
-        setAnnounce(`Voice recognition error: ${event.error}`);
-      }
-    };
-
-    recognition.onend = () => {
-      setListening(false);
-    };
-
-    try {
-      recognition.start();
-    } catch {
-      setListening(false);
+      "tutor.new_example": async ({ question } = {}) => {
+        if (question) {
+          await generateNewExample(question);
+        }
+      },
+      "app.help": () =>
+        "You can say Hey Vision anytime, then say stop or replay the recording, move to the next lesson, go to practice, run my code, read line 2, or ask any Python question. You can also press Alt+V to talk or Escape to stop.",
+      "auth.signout": () => {
+        interruptAll();
+        onSignOut();
+      },
+    },
+    {
+      view: "workspace",
+      active_lesson_id: currentLesson?.id || activeLesson,
+      active_lesson_title: currentLesson?.title || "",
+      lesson_tab: lessonTab,
+      active_file: activeFile,
+      cursor_line: cursorLine,
+      audio_playing: lessonAudioPlaying,
+      available_lessons: lessons.map((l) => ({
+        id: l.id,
+        title: l.title,
+        module_title: l.module_title || "",
+        file: l.file || "",
+      })),
     }
-  }
+  );
 
   return (
     <div className="workspace">
-      <div className="sr-only" aria-live="polite">
-        {announce}
-      </div>
-
       <header className="app-bar">
         <div className="app-brand">
           <span className="app-mic" aria-hidden="true">
@@ -978,10 +1603,7 @@ export default function WorkspacePage({ user, onSignOut }) {
 
           <span className="app-name">BlindCode</span>
 
-          <span className={`listen-pill${listening ? " is-on" : ""}`}>
-            <span className="listen-dot" aria-hidden="true" />
-            {listening ? "Listening" : "Ready"}
-          </span>
+          <VisionBar />
         </div>
 
         <div className="app-actions">
@@ -1159,10 +1781,13 @@ export default function WorkspacePage({ user, onSignOut }) {
               </div>
 
               <LessonAudioPlayer
+                ref={lessonAudioRef}
                 lesson={currentLesson}
                 apiBase={API_BASE}
                 onBeforePlay={cancelSpeech}
                 onAnnounce={setAnnounce}
+                onPlayingChange={setLessonAudioPlaying}
+                onAudioReady={() => setWelcomeAudioReady(true)}
               />
 
               <div
@@ -1218,6 +1843,108 @@ export default function WorkspacePage({ user, onSignOut }) {
                           {paragraph}
                         </p>
                       ))}
+
+                    {!isGettingStartedLesson && currentLesson.example ? (
+                      <section
+                        className="lesson-example-card"
+                        aria-label="Lesson example explained in two ways"
+                      >
+                        <div className="example-header">
+                          <div className="example-heading">
+                            <h3>
+                              Lesson Example: {currentLesson.example.title}
+                            </h3>
+                            <p className="example-subtitle">
+                              2-Way Voice Guide ({currentLesson.example.code.split("\n").length} lines)
+                            </p>
+                          </div>
+
+                          <div className="example-actions">
+                            <button
+                              type="button"
+                              className="example-listen-btn primary"
+                              onClick={() => speakExampleBoth(currentLesson)}
+                            >
+                              Listen: Both Ways
+                            </button>
+                            <button
+                              type="button"
+                              className="example-listen-btn"
+                              onClick={() => speakExampleBehavior(currentLesson)}
+                            >
+                              1. What It Does
+                            </button>
+                            <button
+                              type="button"
+                              className="example-listen-btn"
+                              onClick={() => speakExampleSyntax(currentLesson)}
+                            >
+                              2. Syntax Word-by-Word
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          className="example-code-box"
+                          aria-label="Example Python code"
+                        >
+                          <div className="example-code-gutter" aria-hidden="true">
+                            {currentLesson.example.code.split("\n").map((_, idx) => (
+                              <div key={idx}>{idx + 1}</div>
+                            ))}
+                          </div>
+                          <pre className="example-code-pre">
+                            {highlightPython(currentLesson.example.code).map(
+                              (tokens, idx) => (
+                                <div key={idx} className="code-line">
+                                  {tokens.map((token, tIdx) => (
+                                    <span key={tIdx} className={`tok-${token.type}`}>
+                                      {token.value}
+                                    </span>
+                                  ))}
+                                </div>
+                              )
+                            )}
+                          </pre>
+                        </div>
+
+                        <div className="example-way">
+                          <div className="example-way-head">
+                            <h4>Way 1 — What This Code Does</h4>
+                          </div>
+                          <p className="example-way-text">
+                            {currentLesson.example.behavior_explanation}
+                          </p>
+                        </div>
+
+                        <div className="example-way">
+                          <div className="example-way-head">
+                            <h4>Way 2 — Exact Syntax Word-by-Word</h4>
+                          </div>
+                          <ul className="example-syntax-list">
+                            {(currentLesson.example.syntax_lines || []).map(
+                              (lineReading, idx) => (
+                                <li key={idx} className="example-syntax-item">
+                                  <span>{lineReading}</span>
+                                  <button
+                                    type="button"
+                                    className="example-line-listen-btn"
+                                    aria-label={`Listen to example line ${idx + 1} syntax`}
+                                    onClick={() => {
+                                      lessonAudioRef.current?.pause();
+                                      stopDictationMode();
+                                      speakText(lineReading);
+                                    }}
+                                  >
+                                    Listen
+                                  </button>
+                                </li>
+                              )
+                            )}
+                          </ul>
+                        </div>
+                      </section>
+                    ) : null}
                   </div>
                 )}
 
@@ -1259,6 +1986,93 @@ export default function WorkspacePage({ user, onSignOut }) {
 
           {!isGettingStartedLesson && lessonTab === "practice" ? (
             <>
+              <div
+                className="dictation-toolbar"
+                role="toolbar"
+                aria-label="Voice coding and practice controls"
+              >
+                <button
+                  type="button"
+                  className={`dictation-toggle-btn${dictationActive ? " is-active" : ""}`}
+                  aria-pressed={dictationActive}
+                  onClick={() => {
+                    if (dictationActive) {
+                      stopDictationMode("Dictation mode stopped.");
+                    } else {
+                      startDictationMode();
+                    }
+                  }}
+                >
+                  <span className="listen-dot" aria-hidden="true" />
+                  {dictationActive ? "Stop Dictating (Esc)" : "Start Dictating (Alt+D)"}
+                </button>
+
+                {dictationActive ? (
+                  <span className="dictation-status-badge" aria-live="off">
+                    Dictating Line{" "}
+                    {code.trim() ? code.replace(/\n$/, "").split("\n").length + 1 : 1}...
+                  </span>
+                ) : null}
+
+                <button
+                  type="button"
+                  className="dictation-tool-btn"
+                  onClick={() => introducePractice(currentLesson)}
+                >
+                  Read Practice Task
+                </button>
+                <button
+                  type="button"
+                  className="dictation-tool-btn"
+                  onClick={() => {
+                    const msg = readAllLinesText();
+                    setAnnounce(msg);
+                    speakText(msg);
+                  }}
+                >
+                  Read Code
+                </button>
+                <button
+                  type="button"
+                  className="dictation-tool-btn"
+                  onClick={() => {
+                    const msg = deleteEditorLine(null);
+                    setAnnounce(msg);
+                    speakText(msg);
+                  }}
+                >
+                  Undo Line
+                </button>
+                <button
+                  type="button"
+                  className="dictation-tool-btn"
+                  onClick={() => {
+                    const msg = clearEditorCode();
+                    setAnnounce(msg);
+                    speakText(msg);
+                  }}
+                >
+                  Clear Editor
+                </button>
+                <button
+                  type="button"
+                  className="dictation-tool-btn check"
+                  onClick={() => {
+                    const msg = checkPracticeCode();
+                    setAnnounce(msg);
+                    speakText(msg);
+                  }}
+                >
+                  Check Answer
+                </button>
+              </div>
+
+              {!code.trim() ? (
+                <p className="editor-empty-hint">
+                  Empty code editor — press <strong>Alt+D</strong> or say &quot;start dictating&quot; to dictate line 1, or type directly. (Tab inserts 4 spaces.)
+                </p>
+              ) : null}
+
               <div className="editor">
                 <div className="gutter" aria-hidden="true">
                   {lines.map((_, index) => (
@@ -1290,8 +2104,24 @@ export default function WorkspacePage({ user, onSignOut }) {
                     className="code-input"
                     spellCheck="false"
                     value={code}
-                    aria-label={`${activeFile} code editor`}
+                    aria-label={`${activeFile} code editor. Press Alt+D to dictate line by line. Tab inserts four spaces.`}
                     onChange={(event) => updateCode(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+                        event.preventDefault();
+                        const el = event.currentTarget;
+                        const start = el.selectionStart;
+                        const end = el.selectionEnd;
+                        const next = `${el.value.slice(0, start)}    ${el.value.slice(end)}`;
+                        updateCode(next);
+                        requestAnimationFrame(() => {
+                          if (editorRef.current) {
+                            editorRef.current.selectionStart = start + 4;
+                            editorRef.current.selectionEnd = start + 4;
+                          }
+                        });
+                      }
+                    }}
                     onClick={(event) => {
                       const line = event.target.value
                         .slice(0, event.target.selectionStart)
@@ -1303,6 +2133,11 @@ export default function WorkspacePage({ user, onSignOut }) {
                         .slice(0, event.target.selectionStart)
                         .split("\n").length;
                       setCursorLine(line);
+                      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                        const rawLines = event.target.value.split("\n");
+                        const text = rawLines[line - 1] ?? "";
+                        setAnnounce(`Line ${line}: ${describeIndentForSpeech(text)}`);
+                      }
                     }}
                   />
                 </div>
@@ -1313,7 +2148,9 @@ export default function WorkspacePage({ user, onSignOut }) {
                   <span className="output-dot" aria-hidden="true" />
                   Output
                 </p>
-                <pre className="output-body">{output.join("\n")}</pre>
+                <pre className="output-body">
+                  {output.length > 0 ? output.join("\n") : "(no output yet)"}
+                </pre>
               </div>
             </>
           ) : null}
@@ -1329,8 +2166,6 @@ export default function WorkspacePage({ user, onSignOut }) {
               value={speechRate}
               onChange={(e) => {
                 const nextRate = e.target.value;
-
-                speechRateRef.current = nextRate;
                 setSpeechRate(nextRate);
 
                 const label =
@@ -1391,14 +2226,14 @@ export default function WorkspacePage({ user, onSignOut }) {
             className={`speak-tutor${
               listening ? " is-listening" : ""
             }`}
-            onClick={listenToTutor}
+            onClick={startCommandCapture}
             disabled={isThinking}
             aria-label={
               isThinking
                 ? "Tutor is thinking"
                 : listening
                 ? "Stop listening"
-                : "Speak to ask the tutor a question"
+                : "Speak to Vision (Alt+V)"
             }
           >
             <span className="listen-dot" aria-hidden="true" />
@@ -1406,8 +2241,8 @@ export default function WorkspacePage({ user, onSignOut }) {
             {isThinking
               ? "Tutor is thinking..."
               : listening
-              ? "Listening... (click when done)"
-              : "Speak to ask the tutor a question"}
+              ? "Listening... (click or pause when done)"
+              : "Speak to Vision (Alt+V)"}
           </button>
 
           <form
