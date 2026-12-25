@@ -1,0 +1,353 @@
+{
+  "summary": {
+    "commands_passed": "9/10",
+    "dictation_passed": "6/10",
+    "avg_wer_commands": 0.133,
+    "avg_wer_dictation": 0.075,
+    "avg_stt_ms": 847.7,
+    "avg_tts_reply_ms": 150.5,
+    "avg_roundtrip_ms": 1804.9
+  },
+  "results": [
+    {
+      "id": "V01",
+      "kind": "command",
+      "input_text": "go to practice",
+      "transcript": "go to practice.",
+      "wer": 0.0,
+      "expected": "tab.practice {}",
+      "actual": "tab.practice {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 1078.3,
+        "stt": 2487.2,
+        "route": 3.9,
+        "tts_reply": 106.9,
+        "round_trip_no_gen": 2598.0
+      }
+    },
+    {
+      "id": "V02",
+      "kind": "command",
+      "input_text": "pause the lesson recording",
+      "transcript": "pause the lesson recording.",
+      "wer": 0.0,
+      "expected": "audio.pause {}",
+      "actual": "audio.pause {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 94.8,
+        "stt": 748.1,
+        "route": 2.8,
+        "tts_reply": 75.8,
+        "round_trip_no_gen": 826.7
+      }
+    },
+    {
+      "id": "V03",
+      "kind": "command",
+      "input_text": "stop",
+      "transcript": "Top.",
+      "wer": 1.0,
+      "expected": "audio.stop {}",
+      "actual": "audio.play {} (src=llm)",
+      "pass": false,
+      "lat_ms": {
+        "piper_gen": 29.3,
+        "stt": 684.9,
+        "route": 4377.2,
+        "tts_reply": 32.1,
+        "round_trip_no_gen": 5094.2
+      }
+    },
+    {
+      "id": "V04",
+      "kind": "command",
+      "input_text": "next lesson",
+      "transcript": "Next lesson.",
+      "wer": 0.0,
+      "expected": "lesson.next {}",
+      "actual": "lesson.next {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 101.1,
+        "stt": 625.5,
+        "route": 2.1,
+        "tts_reply": 90.3,
+        "round_trip_no_gen": 717.9
+      }
+    },
+    {
+      "id": "V05",
+      "kind": "command",
+      "input_text": "open the while loop lesson",
+      "transcript": "open the while loop lesson.",
+      "wer": 0.0,
+      "expected": "lesson.open {'lesson_id': 'while-loop'}",
+      "actual": "lesson.open {'lesson_id': 'while-loop'} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 93.8,
+        "stt": 699.1,
+        "route": 2.8,
+        "tts_reply": 90.0,
+        "round_trip_no_gen": 791.9
+      }
+    },
+    {
+      "id": "V06",
+      "kind": "command",
+      "input_text": "run my code",
+      "transcript": "run my code.",
+      "wer": 0.0,
+      "expected": "code.run {}",
+      "actual": "code.run {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 62.0,
+        "stt": 653.2,
+        "route": 2.5,
+        "tts_reply": 99.3,
+        "round_trip_no_gen": 755.0
+      }
+    },
+    {
+      "id": "V07",
+      "kind": "command",
+      "input_text": "read the output",
+      "transcript": "read their output.",
+      "wer": 0.333,
+      "expected": "code.read_output {}",
+      "actual": "code.read_output {} (src=llm)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 57.0,
+        "stt": 618.2,
+        "route": 4117.9,
+        "tts_reply": 152.5,
+        "round_trip_no_gen": 4888.6
+      }
+    },
+    {
+      "id": "V08",
+      "kind": "command",
+      "input_text": "explain the example",
+      "transcript": "explain the example.",
+      "wer": 0.0,
+      "expected": "example.explain {}",
+      "actual": "example.explain {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 144.5,
+        "stt": 930.4,
+        "route": 3.0,
+        "tts_reply": 92.8,
+        "round_trip_no_gen": 1026.2
+      }
+    },
+    {
+      "id": "V09",
+      "kind": "command",
+      "input_text": "start dictating",
+      "transcript": "start dictating.",
+      "wer": 0.0,
+      "expected": "editor.start_dictation {}",
+      "actual": "editor.start_dictation {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 49.0,
+        "stt": 732.9,
+        "route": 2.5,
+        "tts_reply": 137.4,
+        "round_trip_no_gen": 872.8
+      }
+    },
+    {
+      "id": "V10",
+      "kind": "command",
+      "input_text": "check my answer",
+      "transcript": "check my answer.",
+      "wer": 0.0,
+      "expected": "code.check {}",
+      "actual": "code.check {} (src=fast-path)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 60.9,
+        "stt": 692.4,
+        "route": 2.2,
+        "tts_reply": 80.6,
+        "round_trip_no_gen": 775.2
+      }
+    },
+    {
+      "id": "V11",
+      "kind": "dictation",
+      "input_text": "for number in range open parenthesis one comma six close parenthesis colon",
+      "transcript": "for number and range, open parenthesis, one comma, six close parenthesis, colon.",
+      "wer": 0.083,
+      "expected": "for number in range(1, 6):",
+      "actual": "'    for number in range(1, 6):' (src=llm, warn=None)",
+      "pass": false,
+      "lat_ms": {
+        "piper_gen": 198.2,
+        "stt": 972.8,
+        "dictate": 3982.2,
+        "tts_reply": 496.9,
+        "round_trip_no_gen": 5451.9
+      }
+    },
+    {
+      "id": "V12",
+      "kind": "dictation",
+      "input_text": "indent four spaces print open parenthesis number close parenthesis",
+      "transcript": "indent four spaces, print open parenthesis, number close parenthesis.",
+      "wer": 0.0,
+      "expected": "    print(number)",
+      "actual": "'    print(number)' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 217.0,
+        "stt": 896.5,
+        "dictate": 2.3,
+        "tts_reply": 247.4,
+        "round_trip_no_gen": 1146.2
+      }
+    },
+    {
+      "id": "V13",
+      "kind": "dictation",
+      "input_text": "count equals three",
+      "transcript": "count equals three.",
+      "wer": 0.0,
+      "expected": "count = 3",
+      "actual": "'count = 3' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 68.8,
+        "stt": 818.3,
+        "dictate": 3.8,
+        "tts_reply": 85.6,
+        "round_trip_no_gen": 907.7
+      }
+    },
+    {
+      "id": "V14",
+      "kind": "dictation",
+      "input_text": "while count greater than zero colon",
+      "transcript": "while count greater than zero colon.",
+      "wer": 0.0,
+      "expected": "while count > 0:",
+      "actual": "'while count > 0:' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 117.3,
+        "stt": 781.7,
+        "dictate": 2.4,
+        "tts_reply": 142.7,
+        "round_trip_no_gen": 926.8
+      }
+    },
+    {
+      "id": "V15",
+      "kind": "dictation",
+      "input_text": "indent four spaces count equals count minus one",
+      "transcript": "indent four spaces, county equals count, minus one.",
+      "wer": 0.125,
+      "expected": "    count = count - 1",
+      "actual": "'    county = count - 1' (src=deterministic, warn=None)",
+      "pass": false,
+      "lat_ms": {
+        "piper_gen": 151.1,
+        "stt": 852.2,
+        "dictate": 2.8,
+        "tts_reply": 213.2,
+        "round_trip_no_gen": 1068.2
+      }
+    },
+    {
+      "id": "V16",
+      "kind": "dictation",
+      "input_text": "for fruit in fruits colon",
+      "transcript": "for fruit in fruit's colon.",
+      "wer": 0.4,
+      "expected": "for fruit in fruits:",
+      "actual": "'    for fruit in fruits:' (src=llm, warn=None)",
+      "pass": false,
+      "lat_ms": {
+        "piper_gen": 84.7,
+        "stt": 773.7,
+        "dictate": 3612.5,
+        "tts_reply": 189.4,
+        "round_trip_no_gen": 4575.6
+      }
+    },
+    {
+      "id": "V17",
+      "kind": "dictation",
+      "input_text": "indent four spaces if n equals equals three colon",
+      "transcript": "indent four spaces if n equals equals three colon.",
+      "wer": 0.0,
+      "expected": "    if n == 3:",
+      "actual": "'    if n == 3:' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 149.3,
+        "stt": 809.0,
+        "dictate": 3.6,
+        "tts_reply": 225.1,
+        "round_trip_no_gen": 1037.7
+      }
+    },
+    {
+      "id": "V18",
+      "kind": "dictation",
+      "input_text": "indent eight spaces continue",
+      "transcript": "indent eight spaces, continue.",
+      "wer": 0.0,
+      "expected": "        continue",
+      "actual": "'        continue' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 88.9,
+        "stt": 694.1,
+        "dictate": 2.3,
+        "tts_reply": 109.7,
+        "round_trip_no_gen": 806.1
+      }
+    },
+    {
+      "id": "V19",
+      "kind": "dictation",
+      "input_text": "name equals double quote Ada double quote",
+      "transcript": "Name equals double quote, a double quote.",
+      "wer": 0.143,
+      "expected": "name = \"Ada\"",
+      "actual": "'Name = \"a\"' (src=deterministic, warn=None)",
+      "pass": false,
+      "lat_ms": {
+        "piper_gen": 118.4,
+        "stt": 700.3,
+        "dictate": 2.5,
+        "tts_reply": 178.9,
+        "round_trip_no_gen": 881.7
+      }
+    },
+    {
+      "id": "V20",
+      "kind": "dictation",
+      "input_text": "print open parenthesis name close parenthesis",
+      "transcript": "print open parenthesis, name, close parenthesis.",
+      "wer": 0.0,
+      "expected": "print(name)",
+      "actual": "'print(name)' (src=deterministic, warn=None)",
+      "pass": true,
+      "lat_ms": {
+        "piper_gen": 147.3,
+        "stt": 784.2,
+        "dictate": 2.6,
+        "tts_reply": 163.4,
+        "round_trip_no_gen": 950.2
+      }
+    }
+  ]
+}

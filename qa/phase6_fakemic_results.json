@@ -1,0 +1,112 @@
+[
+  {
+    "browser": "chrome",
+    "wav": "V01.wav",
+    "mode": "command",
+    "expected": "Practice Task",
+    "actual": {
+      "active_tab": "Practice Task",
+      "heading": "For Loop (with range)",
+      "stt_hits": [
+        [
+          200,
+          "http://localhost:8000/api/stt"
+        ]
+      ]
+    },
+    "pass": true,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "chrome",
+    "wav": "V05.wav",
+    "mode": "command",
+    "expected": "While Loop",
+    "actual": {
+      "active_tab": "Lesson Script",
+      "heading": "Welcome to BlindCode",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "chrome",
+    "wav": "V13.wav",
+    "mode": "dictation",
+    "expected": "count = 3",
+    "actual": {
+      "code": "",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "chrome",
+    "wav": "V19.wav",
+    "mode": "dictation",
+    "expected": "name = \"Ada\"",
+    "actual": {
+      "code": "",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "msedge",
+    "wav": "V01.wav",
+    "mode": "command",
+    "expected": "Practice Task",
+    "actual": {
+      "active_tab": "Practice Task",
+      "heading": "For Loop (with range)",
+      "stt_hits": [
+        [
+          200,
+          "http://localhost:8000/api/stt"
+        ]
+      ]
+    },
+    "pass": true,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "msedge",
+    "wav": "V05.wav",
+    "mode": "command",
+    "expected": "While Loop",
+    "actual": {
+      "active_tab": "Lesson Script",
+      "heading": "Welcome to BlindCode",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "msedge",
+    "wav": "V13.wav",
+    "mode": "dictation",
+    "expected": "count = 3",
+    "actual": {
+      "code": "",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  },
+  {
+    "browser": "msedge",
+    "wav": "V19.wav",
+    "mode": "dictation",
+    "expected": "name = \"Ada\"",
+    "actual": {
+      "code": "",
+      "stt_hits": []
+    },
+    "pass": false,
+    "synthetic_fake_mic": true
+  }
+]

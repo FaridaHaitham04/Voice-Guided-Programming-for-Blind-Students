@@ -1,0 +1,292 @@
+{
+  "json_equal": true,
+  "bytes_equal": true,
+  "lessons": [
+    {
+      "id": "getting-started",
+      "title": "Welcome to BlindCode",
+      "duration_label": "1:00",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 79.21,
+        "size_bytes": 3493006
+      },
+      "transcript_overlap": 0.983,
+      "transcript_preview": "Welcome to Blind Code. This website helps blind and visually impaired students learn Python through audio lessons and coding practice. Before we explore the website, let's learn how to interact with vision using your keyboard and voice. Press the F2 key to act",
+      "script_line_refs": [],
+      "example_line_count": 0,
+      "script_eq_concept": false,
+      "example_cpython": [
+        "Hello, BlindCode!"
+      ],
+      "example_runner": [
+        "Hello, BlindCode!"
+      ],
+      "expected_output": [
+        "Hello, BlindCode!"
+      ],
+      "issues": [
+        "duration_label '1:00' (60s) differs from actual WAV 79.21s",
+        "Script instructs pressing Space key to ask AI Tutor without noting Space does not work inside inputs/buttons/editor",
+        "Welcome script does not mention Alt+D or voice code dictation mode"
+      ]
+    },
+    {
+      "id": "for-loop",
+      "title": "For Loop (with range)",
+      "duration_label": "1:38",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 97.51,
+        "size_bytes": 4300256
+      },
+      "transcript_overlap": 0.895,
+      "transcript_preview": "Imagine you are driving a toy car around a track and you want it to move forward five times in a row. Instead of writing the exact same move command five separate times, Python gives you a for loop. A for loop acts like a steady helper that repeats a block of ",
+      "script_line_refs": [
+        2,
+        3
+      ],
+      "example_line_count": 2,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "example_runner": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "expected_output": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "issues": [
+        "Script references line numbers [2, 3] (assumes header comment on line 1), but example.code has only 2 lines (1..2) and starter_code is empty",
+        "Script tells student to edit existing code in editor, but starter_code is empty"
+      ]
+    },
+    {
+      "id": "for-each-loop",
+      "title": "For-Each Loop (Lists & Strings)",
+      "duration_label": "1:14",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 73.59,
+        "size_bytes": 3245248
+      },
+      "transcript_overlap": 0.975,
+      "transcript_preview": "Imagine you have a big box of toys, and you want to pick up and play with each one individually. In Python, a for loop can visit each item in a collection one by one without needing range at all. People often call this a for each loop, because it runs once for",
+      "script_line_refs": [
+        2,
+        3,
+        4
+      ],
+      "example_line_count": 3,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "example_runner": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "expected_output": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "issues": [
+        "Script references line numbers [2, 3, 4] (assumes header comment on line 1), but example.code has only 3 lines (1..3) and starter_code is empty"
+      ]
+    },
+    {
+      "id": "while-loop",
+      "title": "While Loop",
+      "duration_label": "1:21",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 81.1,
+        "size_bytes": 3576352
+      },
+      "transcript_overlap": 0.901,
+      "transcript_preview": "Imagine a countdown timer in a game. You start at three seconds, and every second the timer checks if there is still time left before ticking down again. That is exactly how a while loop works in Python. Instead of counting a fixed range, it keeps repeating as",
+      "script_line_refs": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "example_line_count": 4,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "3",
+        "2",
+        "1"
+      ],
+      "example_runner": [
+        "3",
+        "2",
+        "1"
+      ],
+      "expected_output": [
+        "3",
+        "2",
+        "1"
+      ],
+      "issues": [
+        "Script references line numbers [2, 3, 4, 5] (assumes header comment on line 1), but example.code has only 4 lines (1..4) and starter_code is empty",
+        "Script tells student to edit existing code in editor, but starter_code is empty"
+      ]
+    },
+    {
+      "id": "nested-loops",
+      "title": "Nested Loops",
+      "duration_label": "1:29",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 88.74,
+        "size_bytes": 3913632
+      },
+      "transcript_overlap": 0.831,
+      "transcript_preview": "A nested loop simply means placing one loop inside the body of another loop. Think of a clock with an hour hand and a minute hand, for every single step of the hour hand, the minute hand completes an entire round before the hour hand moves again. In our exampl",
+      "script_line_refs": [
+        2,
+        3,
+        4
+      ],
+      "example_line_count": 3,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "example_runner": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "expected_output": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "issues": [
+        "WAV transcript word overlap with script is 83.1% (<85%)",
+        "Script references line numbers [2, 3, 4] (assumes header comment on line 1), but example.code has only 3 lines (1..3) and starter_code is empty",
+        "Script tells student to edit existing code in editor, but starter_code is empty"
+      ]
+    },
+    {
+      "id": "loop-control",
+      "title": "Loop Control: break & continue",
+      "duration_label": "1:21",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 80.72,
+        "size_bytes": 3559616
+      },
+      "transcript_overlap": 0.88,
+      "transcript_preview": "Sometimes, while walking through a loop, you want to skip just one item or stop the loop completely before it finishes. Imagine collecting stars in a game, if you spot an obstacle you skip over it and keep going, and if you reach the finish line you stop colle",
+      "script_line_refs": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "example_line_count": 4,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "example_runner": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "expected_output": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "issues": [
+        "Script references line numbers [2, 3, 4, 5, 6, 7] (assumes header comment on line 1), but example.code has only 4 lines (1..4) and starter_code is empty",
+        "Script tells student to edit existing code in editor, but starter_code is empty",
+        "Script walks through an example with BOTH continue (line 3) and break (line 5) printing '1, 2, and 4', whereas example.code/walkthrough/practice only use continue (printing 1, 2, 4, 5)"
+      ]
+    },
+    {
+      "id": "variables",
+      "title": "Variables in Python",
+      "duration_label": "0:59",
+      "wav_info": {
+        "channels": 1,
+        "sample_width": 2,
+        "frame_rate": 22050,
+        "duration_s": 58.91,
+        "size_bytes": 2597792
+      },
+      "transcript_overlap": 0.981,
+      "transcript_preview": "Think of a variable like a labeled jar on your desk, where you can tuck away a piece of information to reuse later. You give the jar a clear label name, and then Python remembers whatever value you put inside it. On line two, we write name equals ADA. On the l",
+      "script_line_refs": [
+        2,
+        3
+      ],
+      "example_line_count": 2,
+      "script_eq_concept": true,
+      "example_cpython": [
+        "Ada"
+      ],
+      "example_runner": [
+        "Ada"
+      ],
+      "expected_output": [
+        "Ada"
+      ],
+      "issues": [
+        "Script references line numbers [2, 3] (assumes header comment on line 1), but example.code has only 2 lines (1..2) and starter_code is empty",
+        "Script tells student to edit existing code in editor, but starter_code is empty"
+      ]
+    }
+  ]
+}

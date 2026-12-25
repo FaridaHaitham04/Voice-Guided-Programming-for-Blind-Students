@@ -1,0 +1,1014 @@
+{
+  "5B": [
+    {
+      "browser": "chrome",
+      "events": [
+        {
+          "id": "5B-01",
+          "action": "Sign-in landing + Tab order",
+          "keys": "navigate + Tab x12",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "focus_order": [
+              "BUTTON:Enable \"Hey, Vision\"",
+              "BUTTON:Talk (Alt+V)",
+              "BUTTON:Sign in with your voiceSay you",
+              "INPUT#email:",
+              "INPUT#password:",
+              "BUTTON:Sign in",
+              "BUTTON:Create an account",
+              "BODY:BlindCodeReady (Alt+V)Enable \"",
+              "BUTTON:Enable \"Hey, Vision\"",
+              "BUTTON:Talk (Alt+V)",
+              "BUTTON:Sign in with your voiceSay you",
+              "INPUT#email:"
+            ],
+            "initial_spoken": 0
+          }
+        },
+        {
+          "id": "5B-02",
+          "action": "Sign-in password typing feedback & leak",
+          "keys": "type 'Ab1!' into #password",
+          "spoken": [],
+          "aria_live": [
+            "Character 1: capital A.",
+            "Character 2: b.",
+            "Character 3: 1.",
+            "Character 4: !."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Character 4: !."
+            ]
+          }
+        },
+        {
+          "id": "5B-03",
+          "action": "Sign-in wrong credentials error",
+          "keys": "Enter on login form",
+          "spoken": [],
+          "aria_live": [
+            "Signing in. Please wait.",
+            "Incorrect email or password."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Incorrect email or password."
+            ]
+          }
+        },
+        {
+          "id": "5B-04",
+          "action": "Open Sign Up page via keyboard",
+          "keys": "Enter on 'Create an account'",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "focus_after_nav": "BODY#"
+          }
+        },
+        {
+          "id": "5B-05",
+          "action": "Sign Up short password validation",
+          "keys": "Enter with 3-char password",
+          "spoken": [],
+          "aria_live": [
+            "Your password is too short. Please enter a password with at least 8 characters."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Your password is too short. Please enter a password with at least 8 characters."
+            ]
+          }
+        },
+        {
+          "id": "5B-06",
+          "action": "Sign Up success -> Workspace & Welcome auto-play",
+          "keys": "Enter on valid signup",
+          "spoken": [
+            "[AUDIO:playing] http://localhost:5173/audio/lessons/getting-started.wav"
+          ],
+          "aria_live": [
+            "Creating your account. Please wait.",
+            "Signed in as qa_5b_chrome_e1a2ab@example.test. Welcome to BlindCode is open.",
+            "No saved code found for getting_started.py.",
+            "Playing Welcome to BlindCode audio.",
+            "Welcome lesson playback started."
+          ],
+          "extra": {
+            "focus_after_nav": "BODY:\n    Welcome lesson playback s"
+          }
+        },
+        {
+          "id": "5B-07",
+          "action": "Walk all 7 lessons via keyboard (next-item button)",
+          "keys": "Enter on 'Go to next item' x6",
+          "spoken": [],
+          "aria_live": [
+            "Opened For Loop (with range). Repeat an action a fixed number of times using a for loop and range().",
+            "No saved code found for for_loop.py.",
+            "Opened For-Each Loop (Lists & Strings). Visit every item in a list or every character in a string one by one.",
+            "No saved code found for for_each_loop.py.",
+            "Opened While Loop. Keep repeating a block of code as long as a condition stays true, like a countdown timer.",
+            "No saved code found for while_loop.py.",
+            "Opened Nested Loops. Place one loop inside another to work through pairs, grids, or repeated rounds.",
+            "No saved code found for nested_loops.py.",
+            "Opened Loop Control: break & continue. Use continue to skip one step of a loop, and break to exit the loop early.",
+            "No saved code found for loop_control.py.",
+            "Opened Variables in Python. Store a piece of text or a number inside a labeled variable and print it out.",
+            "No saved code found for variables.py."
+          ],
+          "extra": {
+            "visited_lessons": [
+              "Welcome to BlindCode",
+              "For Loop (with range)",
+              "For-Each Loop (Lists & Strings)",
+              "While Loop",
+              "Nested Loops",
+              "Loop Control: break & continue",
+              "Variables in Python"
+            ],
+            "count": 7
+          }
+        },
+        {
+          "id": "5B-08",
+          "action": "Play Way 2 Syntax Word-by-Word",
+          "keys": "Enter on '2. Syntax Word-by-Word'",
+          "spoken": [
+            "Line 2: indent four spaces, print, open parenthesis, number, close parenthesis.",
+            "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon.",
+            "[AUDIO:playing] blob:http://localhost:5173/8c6ffa3f-0775-40b8-8a0e-b5a4405a3422"
+          ],
+          "aria_live": [
+            "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon. Line 2: indent four spaces, print, open parenthesis, number, close parenthesis."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-09",
+          "action": "Escape silences active speech",
+          "keys": "Escape",
+          "spoken": [],
+          "aria_live": [
+            "Silenced."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-10",
+          "action": "Enter Practice Task (auto-narration + focus)",
+          "keys": "Enter on 'Practice Task' tab",
+          "spoken": [
+            "Sure, I'd be happy to help you with that!",
+            "Let's get started.",
+            "[AUDIO:playing] blob:http://localhost:5173/f58fdcd3-5db4-451d-a77e-6b5e6750b0c0"
+          ],
+          "aria_live": [
+            "Paused For Loop (with range) audio."
+          ],
+          "extra": {
+            "focus_after_tab": "TEXTAREA.code-input"
+          }
+        },
+        {
+          "id": "5B-11",
+          "action": "Tab key inside code editor (trap check)",
+          "keys": "Tab inside textarea.code-input",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "stayed_in_editor": true,
+            "chars_inserted": 4
+          }
+        },
+        {
+          "id": "5B-12",
+          "action": "Run code via keyboard",
+          "keys": "Enter on Run button",
+          "spoken": [],
+          "aria_live": [
+            "Ran for_loop.py. 5 output lines."
+          ],
+          "extra": {
+            "output_panel": "1\n2\n3\n4\n5"
+          }
+        },
+        {
+          "id": "5B-13",
+          "action": "Check Answer via keyboard",
+          "keys": "Enter on Check Answer",
+          "spoken": [
+            "In your empty code editor, write a for loop from scratch using range(1, 6) that prints the numbers 1 through 5, one number per line.",
+            "Awesome work! Your code printed 1, 2, 3, 4, 5, which matches the practice goal perfectly!",
+            "Now, let's break down the learning objectives:",
+            "1.",
+            "[AUDIO:playing] blob:http://localhost:5173/63cdaeb1-0fb6-4a27-b37e-db7d1302dcfe"
+          ],
+          "aria_live": [
+            "Awesome work! Your code printed 1, 2, 3, 4, 5, which matches the practice goal perfectly!",
+            "Your code in for_loop.py has been saved."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-14",
+          "action": "Space shortcut inside input vs body",
+          "keys": "Type 'a b' in tutor input; Space on body",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "tutor_input_value": "a b",
+            "pill_after_body_space": "Speaking..."
+          }
+        },
+        {
+          "id": "5B-15",
+          "action": "Sign out via keyboard",
+          "keys": "Enter on avatar button",
+          "spoken": [
+            "Understand how range(1, 6) generates numbers from 1 through 5."
+          ],
+          "aria_live": [],
+          "extra": {
+            "heading_after_signout": "Welcome back"
+          }
+        },
+        {
+          "id": "5B-16",
+          "action": "Re-sign-in via keyboard",
+          "keys": "Enter on Sign in",
+          "spoken": [
+            "[AUDIO:playing] http://localhost:5173/audio/lessons/getting-started.wav"
+          ],
+          "aria_live": [],
+          "extra": {}
+        }
+      ]
+    },
+    {
+      "browser": "msedge",
+      "events": [
+        {
+          "id": "5B-01",
+          "action": "Sign-in landing + Tab order",
+          "keys": "navigate + Tab x12",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "focus_order": [
+              "BUTTON:Enable \"Hey, Vision\"",
+              "BUTTON:Talk (Alt+V)",
+              "BUTTON:Sign in with your voiceSay you",
+              "INPUT#email:",
+              "INPUT#password:",
+              "BUTTON:Sign in",
+              "BUTTON:Create an account",
+              "BODY:BlindCodeReady (Alt+V)Enable \"",
+              "BUTTON:Enable \"Hey, Vision\"",
+              "BUTTON:Talk (Alt+V)",
+              "BUTTON:Sign in with your voiceSay you",
+              "INPUT#email:"
+            ],
+            "initial_spoken": 0
+          }
+        },
+        {
+          "id": "5B-02",
+          "action": "Sign-in password typing feedback & leak",
+          "keys": "type 'Ab1!' into #password",
+          "spoken": [],
+          "aria_live": [
+            "Character 1: capital A.",
+            "Character 2: b.",
+            "Character 3: 1.",
+            "Character 4: !."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Character 4: !."
+            ]
+          }
+        },
+        {
+          "id": "5B-03",
+          "action": "Sign-in wrong credentials error",
+          "keys": "Enter on login form",
+          "spoken": [],
+          "aria_live": [
+            "Signing in. Please wait.",
+            "Incorrect email or password."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Incorrect email or password."
+            ]
+          }
+        },
+        {
+          "id": "5B-04",
+          "action": "Open Sign Up page via keyboard",
+          "keys": "Enter on 'Create an account'",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "focus_after_nav": "BODY#"
+          }
+        },
+        {
+          "id": "5B-05",
+          "action": "Sign Up short password validation",
+          "keys": "Enter with 3-char password",
+          "spoken": [],
+          "aria_live": [
+            "Your password is too short. Please enter a password with at least 8 characters."
+          ],
+          "extra": {
+            "visible_status_banner": [
+              "Your password is too short. Please enter a password with at least 8 characters."
+            ]
+          }
+        },
+        {
+          "id": "5B-06",
+          "action": "Sign Up success -> Workspace & Welcome auto-play",
+          "keys": "Enter on valid signup",
+          "spoken": [
+            "[AUDIO:playing] http://localhost:5173/audio/lessons/getting-started.wav"
+          ],
+          "aria_live": [
+            "Creating your account. Please wait.",
+            "Signed in as qa_5b_msedge_e1a2ab@example.test. Welcome to BlindCode is open.",
+            "No saved code found for getting_started.py.",
+            "Playing Welcome to BlindCode audio.",
+            "Welcome lesson playback started."
+          ],
+          "extra": {
+            "focus_after_nav": "BODY:\n    Welcome lesson playback s"
+          }
+        },
+        {
+          "id": "5B-07",
+          "action": "Walk all 7 lessons via keyboard (next-item button)",
+          "keys": "Enter on 'Go to next item' x6",
+          "spoken": [],
+          "aria_live": [
+            "Opened For Loop (with range). Repeat an action a fixed number of times using a for loop and range().",
+            "No saved code found for for_loop.py.",
+            "Opened For-Each Loop (Lists & Strings). Visit every item in a list or every character in a string one by one.",
+            "No saved code found for for_each_loop.py.",
+            "Opened While Loop. Keep repeating a block of code as long as a condition stays true, like a countdown timer.",
+            "No saved code found for while_loop.py.",
+            "Opened Nested Loops. Place one loop inside another to work through pairs, grids, or repeated rounds.",
+            "No saved code found for nested_loops.py.",
+            "Opened Loop Control: break & continue. Use continue to skip one step of a loop, and break to exit the loop early.",
+            "No saved code found for loop_control.py.",
+            "Opened Variables in Python. Store a piece of text or a number inside a labeled variable and print it out.",
+            "No saved code found for variables.py."
+          ],
+          "extra": {
+            "visited_lessons": [
+              "Welcome to BlindCode",
+              "For Loop (with range)",
+              "For-Each Loop (Lists & Strings)",
+              "While Loop",
+              "Nested Loops",
+              "Loop Control: break & continue",
+              "Variables in Python"
+            ],
+            "count": 7
+          }
+        },
+        {
+          "id": "5B-08",
+          "action": "Play Way 2 Syntax Word-by-Word",
+          "keys": "Enter on '2. Syntax Word-by-Word'",
+          "spoken": [
+            "Line 2: indent four spaces, print, open parenthesis, number, close parenthesis.",
+            "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon.",
+            "[AUDIO:playing] blob:http://localhost:5173/a4a8d14a-9e68-4cf2-a534-7f990ffd24fb"
+          ],
+          "aria_live": [
+            "Line 1: for, number, in, range, open parenthesis, 1, comma, 6, close parenthesis, colon. Line 2: indent four spaces, print, open parenthesis, number, close parenthesis."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-09",
+          "action": "Escape silences active speech",
+          "keys": "Escape",
+          "spoken": [],
+          "aria_live": [
+            "Silenced."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-10",
+          "action": "Enter Practice Task (auto-narration + focus)",
+          "keys": "Enter on 'Practice Task' tab",
+          "spoken": [
+            "Sure, let's get started!",
+            "The lesson title is \"For Loop (with range)\".",
+            "[AUDIO:playing] blob:http://localhost:5173/ce7cae2c-609d-428e-a092-e8e2b3dac7e1"
+          ],
+          "aria_live": [
+            "Paused For Loop (with range) audio."
+          ],
+          "extra": {
+            "focus_after_tab": "TEXTAREA.code-input"
+          }
+        },
+        {
+          "id": "5B-11",
+          "action": "Tab key inside code editor (trap check)",
+          "keys": "Tab inside textarea.code-input",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "stayed_in_editor": true,
+            "chars_inserted": 4
+          }
+        },
+        {
+          "id": "5B-12",
+          "action": "Run code via keyboard",
+          "keys": "Enter on Run button",
+          "spoken": [],
+          "aria_live": [
+            "Ran for_loop.py. 5 output lines."
+          ],
+          "extra": {
+            "output_panel": "1\n2\n3\n4\n5"
+          }
+        },
+        {
+          "id": "5B-13",
+          "action": "Check Answer via keyboard",
+          "keys": "Enter on Check Answer",
+          "spoken": [
+            "2.",
+            "Understand how range(1, 6) generates numbers from 1 through 5.",
+            "Awesome work! Your code printed 1, 2, 3, 4, 5, which matches the practice goal perfectly!",
+            "3.",
+            "[AUDIO:playing] blob:http://localhost:5173/333129af-5af3-4d68-9878-7b8a46041b23"
+          ],
+          "aria_live": [
+            "Awesome work! Your code printed 1, 2, 3, 4, 5, which matches the practice goal perfectly!",
+            "Your code in for_loop.py has been saved."
+          ],
+          "extra": {}
+        },
+        {
+          "id": "5B-14",
+          "action": "Space shortcut inside input vs body",
+          "keys": "Type 'a b' in tutor input; Space on body",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "tutor_input_value": "a b",
+            "pill_after_body_space": "Speaking..."
+          }
+        },
+        {
+          "id": "5B-15",
+          "action": "Sign out via keyboard",
+          "keys": "Enter on avatar button",
+          "spoken": [],
+          "aria_live": [],
+          "extra": {
+            "heading_after_signout": "Welcome back"
+          }
+        },
+        {
+          "id": "5B-16",
+          "action": "Re-sign-in via keyboard",
+          "keys": "Enter on Sign in",
+          "spoken": [
+            "[AUDIO:playing] http://localhost:5173/audio/lessons/getting-started.wav"
+          ],
+          "aria_live": [],
+          "extra": {}
+        }
+      ]
+    }
+  ],
+  "5R": [
+    {
+      "browser": "chrome",
+      "checks": [
+        {
+          "id": "5R-01",
+          "name": "All 7 lessons clickable",
+          "pass": true,
+          "detail": [
+            "Welcome to BlindCode",
+            "For Loop (with range)",
+            "For-Each Loop (Lists & Strings)",
+            "While Loop",
+            "Nested Loops",
+            "Loop Control: break & continue",
+            "Variables in Python"
+          ]
+        },
+        {
+          "id": "5R-02",
+          "name": "Audio player speed/mute/restart controls",
+          "pass": true,
+          "detail": "speed 1x->1.25x, muted_label=Unmute audio"
+        },
+        {
+          "id": "5R-03",
+          "name": "Type code, Run (clickable), Check Answer & Stop control",
+          "pass": false,
+          "detail": "run_click_error=Locator.click: Timeout 4000ms exceeded. | - <select class=\"voice-speed-select\" aria-label=\"Tutor voice speed\">\u2026</select> from <aside class=\"tutor\" aria-label=\"AI Tutor\">\u2026</aside> subtree intercepts pointer events, output='1\\n2\\n3\\n4\\n5', stop_btn_visible_while_speaking=False"
+        },
+        {
+          "id": "5R-04",
+          "name": "Session persistence on browser reload",
+          "pass": false,
+          "detail": "stayed_signed_in=False"
+        },
+        {
+          "id": "5R-05",
+          "name": "Saved draft restored after reload + sign-in",
+          "pass": true,
+          "detail": "restored='for number in range(1, 6):\\n    print(number)'"
+        },
+        {
+          "id": "5R-06",
+          "name": "Speed selector & focus outline",
+          "pass": true,
+          "detail": "speed=slow, outline={'outlineStyle': 'solid', 'outlineWidth': '3px', 'outlineColor': 'rgb(232, 163, 23)'}"
+        },
+        {
+          "id": "5R-07",
+          "name": "Sign out returns to Sign In page",
+          "pass": true,
+          "detail": "Returned to #page-heading"
+        }
+      ],
+      "screenshots": [
+        "qa\\screenshots\\5R_chrome_signin_1366x768.png",
+        "qa\\screenshots\\5R_chrome_workspace_1366x768.png",
+        "qa\\screenshots\\5R_chrome_practice_1366x768.png",
+        "qa\\screenshots\\5R_chrome_workspace_800x600.png",
+        "qa\\screenshots\\5R_chrome_workspace_200pct.png"
+      ],
+      "overflow": {
+        "1366x768": {
+          "scrollW": 1366,
+          "innerW": 1366,
+          "overflow": false
+        },
+        "800x600": {
+          "scrollW": 1020,
+          "innerW": 800,
+          "overflow": true
+        },
+        "683x384_200pct": {
+          "scrollW": 1020,
+          "innerW": 683,
+          "overflow": true
+        }
+      },
+      "contrast_auth": [
+        {
+          "selector": ".auth-title",
+          "color": "rgb(244, 245, 247)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "37.6px",
+          "ratio": 17.79,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".auth-subtitle",
+          "color": "rgb(154, 163, 178)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "16.8px",
+          "ratio": 7.63,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".voice-btn",
+          "color": "rgb(42, 28, 5)",
+          "bg": "rgb(232,163,23)",
+          "fontSize": "16px",
+          "ratio": 7.64,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".field-help",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "14.72px",
+          "ratio": 6.3,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".text-link",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "16px",
+          "ratio": 8.95,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".listen-pill",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "13.44px",
+          "ratio": 8.95,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-toggle-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "13.12px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-talk-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "13.12px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        }
+      ],
+      "contrast_ws": [
+        {
+          "selector": ".nav-label",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(16,18,26)",
+          "fontSize": "12.48px",
+          "ratio": 6.07,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".module-toggle-title",
+          "color": "rgb(244, 245, 247)",
+          "bg": "rgb(20,23,34)",
+          "fontSize": "14.72px",
+          "ratio": 16.38,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".module-lesson-meta",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(20,23,34)",
+          "fontSize": "12.16px",
+          "ratio": 5.8,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".run-btn",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(22,24,34)",
+          "fontSize": "16px",
+          "ratio": 17.68,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".lesson-script-paragraph",
+          "color": "rgb(221, 226, 238)",
+          "bg": "rgb(20,23,36)",
+          "fontSize": "15.2px",
+          "ratio": 13.74,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".player-time",
+          "color": "rgb(215, 220, 232)",
+          "bg": "rgb(15,19,31)",
+          "fontSize": "13.44px",
+          "ratio": 13.49,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".bubble p",
+          "color": "rgb(215, 220, 232)",
+          "bg": "rgb(42,46,60)",
+          "fontSize": "14.72px",
+          "ratio": 9.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".tutor-input-field",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "14.08px",
+          "ratio": 16.63,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".listen-pill",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(22,24,34)",
+          "fontSize": "13.6px",
+          "ratio": 8.15,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-toggle-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "12.8px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-talk-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "12.8px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        }
+      ],
+      "api_hosts": [
+        "localhost:8000"
+      ]
+    },
+    {
+      "browser": "msedge",
+      "checks": [
+        {
+          "id": "5R-01",
+          "name": "All 7 lessons clickable",
+          "pass": true,
+          "detail": [
+            "Welcome to BlindCode",
+            "For Loop (with range)",
+            "For-Each Loop (Lists & Strings)",
+            "While Loop",
+            "Nested Loops",
+            "Loop Control: break & continue",
+            "Variables in Python"
+          ]
+        },
+        {
+          "id": "5R-02",
+          "name": "Audio player speed/mute/restart controls",
+          "pass": true,
+          "detail": "speed 1x->1.25x, muted_label=Unmute audio"
+        },
+        {
+          "id": "5R-03",
+          "name": "Type code, Run (clickable), Check Answer & Stop control",
+          "pass": false,
+          "detail": "run_click_error=Locator.click: Timeout 4000ms exceeded. | - <select class=\"voice-speed-select\" aria-label=\"Tutor voice speed\">\u2026</select> from <aside class=\"tutor\" aria-label=\"AI Tutor\">\u2026</aside> subtree intercepts pointer events, output='1\\n2\\n3\\n4\\n5', stop_btn_visible_while_speaking=False"
+        },
+        {
+          "id": "5R-04",
+          "name": "Session persistence on browser reload",
+          "pass": false,
+          "detail": "stayed_signed_in=False"
+        },
+        {
+          "id": "5R-05",
+          "name": "Saved draft restored after reload + sign-in",
+          "pass": true,
+          "detail": "restored='for number in range(1, 6):\\n    print(number)'"
+        },
+        {
+          "id": "5R-06",
+          "name": "Speed selector & focus outline",
+          "pass": true,
+          "detail": "speed=slow, outline={'outlineStyle': 'solid', 'outlineWidth': '3px', 'outlineColor': 'rgb(232, 163, 23)'}"
+        },
+        {
+          "id": "5R-07",
+          "name": "Sign out returns to Sign In page",
+          "pass": true,
+          "detail": "Returned to #page-heading"
+        }
+      ],
+      "screenshots": [
+        "qa\\screenshots\\5R_msedge_signin_1366x768.png",
+        "qa\\screenshots\\5R_msedge_workspace_1366x768.png",
+        "qa\\screenshots\\5R_msedge_practice_1366x768.png",
+        "qa\\screenshots\\5R_msedge_workspace_800x600.png",
+        "qa\\screenshots\\5R_msedge_workspace_200pct.png"
+      ],
+      "overflow": {
+        "1366x768": {
+          "scrollW": 1366,
+          "innerW": 1366,
+          "overflow": false
+        },
+        "800x600": {
+          "scrollW": 1020,
+          "innerW": 800,
+          "overflow": true
+        },
+        "683x384_200pct": {
+          "scrollW": 1020,
+          "innerW": 683,
+          "overflow": true
+        }
+      },
+      "contrast_auth": [
+        {
+          "selector": ".auth-title",
+          "color": "rgb(244, 245, 247)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "37.6px",
+          "ratio": 17.79,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".auth-subtitle",
+          "color": "rgb(154, 163, 178)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "16.8px",
+          "ratio": 7.63,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".voice-btn",
+          "color": "rgb(42, 28, 5)",
+          "bg": "rgb(232,163,23)",
+          "fontSize": "16px",
+          "ratio": 7.64,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".field-help",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "14.72px",
+          "ratio": 6.3,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".text-link",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "16px",
+          "ratio": 8.95,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".listen-pill",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(12,13,18)",
+          "fontSize": "13.44px",
+          "ratio": 8.95,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-toggle-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "13.12px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-talk-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "13.12px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        }
+      ],
+      "contrast_ws": [
+        {
+          "selector": ".nav-label",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(16,18,26)",
+          "fontSize": "12.48px",
+          "ratio": 6.07,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".module-toggle-title",
+          "color": "rgb(244, 245, 247)",
+          "bg": "rgb(20,23,34)",
+          "fontSize": "14.72px",
+          "ratio": 16.38,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".module-lesson-meta",
+          "color": "rgb(139, 147, 165)",
+          "bg": "rgb(20,23,34)",
+          "fontSize": "12.16px",
+          "ratio": 5.8,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".run-btn",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(22,24,34)",
+          "fontSize": "16px",
+          "ratio": 17.68,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".lesson-script-paragraph",
+          "color": "rgb(221, 226, 238)",
+          "bg": "rgb(20,23,36)",
+          "fontSize": "15.2px",
+          "ratio": 13.74,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".player-time",
+          "color": "rgb(215, 220, 232)",
+          "bg": "rgb(15,19,31)",
+          "fontSize": "13.44px",
+          "ratio": 13.49,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".bubble p",
+          "color": "rgb(215, 220, 232)",
+          "bg": "rgb(42,46,60)",
+          "fontSize": "14.72px",
+          "ratio": 9.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".tutor-input-field",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "14.08px",
+          "ratio": 16.63,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".listen-pill",
+          "color": "rgb(232, 163, 23)",
+          "bg": "rgb(22,24,34)",
+          "fontSize": "13.6px",
+          "ratio": 8.15,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-toggle-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "12.8px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        },
+        {
+          "selector": ".vision-talk-btn",
+          "color": "rgb(232, 234, 242)",
+          "bg": "rgb(27,30,40)",
+          "fontSize": "12.8px",
+          "ratio": 13.84,
+          "wcag_aa_normal": true,
+          "wcag_aa_large": true
+        }
+      ],
+      "api_hosts": [
+        "localhost:8000"
+      ]
+    }
+  ]
+}

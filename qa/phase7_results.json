@@ -1,0 +1,65 @@
+[
+  {
+    "id": "T7.01-B+R",
+    "what": "Escape cancels in-flight /api/assistant/route (VoiceAssistantContext.jsx:507)",
+    "expected": "No navigation to While Loop and no spoken output after Escape",
+    "actual": "heading_after='While Loop', spoken_after_esc=['Opened While Loop.']",
+    "pass": false
+  },
+  {
+    "id": "T7.02-B+R",
+    "what": "Switch lesson/file during in-flight /api/editor/dictate (WorkspacePage.jsx:845)",
+    "expected": "Dictated line is cancelled or inserted into original file (for_loop.py), NOT variables.py",
+    "actual": "variables.py content after delayed dictate resolved: ''",
+    "pass": true
+  },
+  {
+    "id": "T7.03-B+R",
+    "what": "Escape cancels in-flight /api/tutor/stream (WorkspacePage.jsx:516,1135)",
+    "expected": "AbortController aborts stream; STALE_TUTOR_SENTENCE is never spoken",
+    "actual": "spoken_after_esc=[]",
+    "pass": true
+  },
+  {
+    "id": "T7.04-B+R",
+    "what": "Edit file A then switch file within 200ms (< 700ms autosave debounce) (WorkspacePage.jsx:387)",
+    "expected": "Pending edit to for_loop.py is flushed to POST /api/drafts on file switch",
+    "actual": "draft_saves_triggered=0, contained_edit=False, saves=[]",
+    "pass": false
+  },
+  {
+    "id": "T7.05-B+R",
+    "what": "Sign out while /api/assistant/route is in flight (VoiceAssistantContext.jsx:507, App.jsx:23)",
+    "expected": "In-flight route is cancelled on sign-out; nothing speaks afterwards",
+    "actual": "spoken_after_signout=['You are on the sign in page. Sign in with your email and password, or say create an account to open registration and start learning Python.']",
+    "pass": true
+  },
+  {
+    "id": "T7.06-B+R",
+    "what": "Two fast commands back-to-back (older slower response arrives after newer faster one)",
+    "expected": "Latest command ('variables') wins; older slower command ('while-loop') is discarded",
+    "actual": "final_heading='While Loop'",
+    "pass": false
+  },
+  {
+    "id": "T7.07-B",
+    "what": "Wake-word listener pauses during speech & drops inline command (VoiceAssistantContext.jsx:898-914)",
+    "expected": "Wake listener stays usable or preserves inline command spoken in same breath as 'Hey Vision'",
+    "actual": "pauses_during_speaking=True, onInlineCommand_ignores_arg=True (calls startWakeInterruptionCapture() with zero args)",
+    "pass": false
+  },
+  {
+    "id": "T7.08-B+R",
+    "what": "Escape cancels in-flight /api/stt fetch (VoiceAssistantContext.jsx:810-835)",
+    "expected": "In-flight /api/stt uses AbortController or checks captureCancelledRef after await fetch before routing/speaking",
+    "actual": "stt_has_abort_signal=False, checks_cancelled_after_fetch=False",
+    "pass": false
+  },
+  {
+    "id": "T7.09-B+R",
+    "what": "AbortController check on /api/practice/introduce & /api/editor/dictate (WorkspacePage.jsx:640,845)",
+    "expected": "Both /api/practice/introduce and /api/editor/dictate pass AbortController signal cancelled by Escape/switch",
+    "actual": "practice_intro_has_abort=True, dictate_has_abort=False",
+    "pass": false
+  }
+]

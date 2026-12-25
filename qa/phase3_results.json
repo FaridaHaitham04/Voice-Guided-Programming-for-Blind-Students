@@ -1,0 +1,965 @@
+{
+  "summary": {
+    "total": 60,
+    "matches": 26,
+    "silent_wrong": 17,
+    "missing_error": 16,
+    "honest_unsupported": 1,
+    "bypass_accepted": 7,
+    "bypass_total": 7
+  },
+  "results": [
+    {
+      "id": "R01",
+      "cat": "lesson",
+      "name": "getting-started starter",
+      "code": "print('Hello, BlindCode!')",
+      "cpython": [
+        "Hello, BlindCode!"
+      ],
+      "runner": [
+        "Hello, BlindCode!"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R02",
+      "cat": "lesson",
+      "name": "for-loop example",
+      "code": "for number in range(1, 6):\n    print(number)",
+      "cpython": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "runner": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R03",
+      "cat": "lesson",
+      "name": "for-each-loop example",
+      "code": "fruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(fruit)",
+      "cpython": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "runner": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R04",
+      "cat": "lesson",
+      "name": "while-loop example",
+      "code": "count = 3\nwhile count > 0:\n    print(count)\n    count = count - 1",
+      "cpython": [
+        "3",
+        "2",
+        "1"
+      ],
+      "runner": [
+        "3",
+        "2",
+        "1"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R05",
+      "cat": "lesson",
+      "name": "nested-loops example",
+      "code": "for outer in range(1, 3):\n    for inner in range(1, 4):\n        print(outer, inner)",
+      "cpython": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "runner": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R06",
+      "cat": "lesson",
+      "name": "loop-control example",
+      "code": "for n in range(1, 6):\n    if n == 3:\n        continue\n    print(n)",
+      "cpython": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "runner": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R07",
+      "cat": "lesson",
+      "name": "variables example",
+      "code": "name = \"Ada\"\nprint(name)",
+      "cpython": [
+        "Ada"
+      ],
+      "runner": [
+        "Ada"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R08",
+      "cat": "lesson",
+      "name": "loop-control script break+continue",
+      "code": "for number in range(1, 7):\n    if number == 3:\n        continue\n    if number == 5:\n        break\n    print(number)",
+      "cpython": [
+        "1",
+        "2",
+        "4"
+      ],
+      "runner": [
+        "1",
+        "2",
+        "4"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R09",
+      "cat": "syntax-error",
+      "name": "missing colon on for",
+      "code": "for i in range(1, 4)\n    print(i)",
+      "cpython": "ERROR: SyntaxError: expected ':'",
+      "runner": [
+        "i"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R10",
+      "cat": "syntax-error",
+      "name": "missing colon on if",
+      "code": "x = 5\nif x > 2\n    print(\"yes\")",
+      "cpython": "ERROR: SyntaxError: expected ':'",
+      "runner": [
+        "yes"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R11",
+      "cat": "syntax-error",
+      "name": "missing colon on while",
+      "code": "x = 1\nwhile x < 3\n    x = x + 1",
+      "cpython": "ERROR: SyntaxError: expected ':'",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R12",
+      "cat": "syntax-error",
+      "name": "unclosed paren in print",
+      "code": "print(\"hi\"",
+      "cpython": "ERROR: SyntaxError: '(' was never closed",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R13",
+      "cat": "syntax-error",
+      "name": "unclosed quote",
+      "code": "name = \"Ada\nprint(name)",
+      "cpython": "ERROR: SyntaxError: unterminated string literal (detected at line 1)",
+      "runner": [
+        "\"Ada"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R14",
+      "cat": "syntax-error",
+      "name": "invalid operator x = = 5",
+      "code": "x = = 5\nprint(x)",
+      "cpython": "ERROR: SyntaxError: invalid syntax",
+      "runner": [
+        "= 5"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R15",
+      "cat": "syntax-error",
+      "name": "break outside loop",
+      "code": "break\nprint(\"after\")",
+      "cpython": "ERROR: SyntaxError: 'break' outside loop",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R16",
+      "cat": "syntax-error",
+      "name": "bad indentation",
+      "code": "x = 1\n    print(x)",
+      "cpython": "ERROR: IndentationError: unexpected indent",
+      "runner": [
+        "1"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R17",
+      "cat": "name-error",
+      "name": "undefined var in print",
+      "code": "print(missing_var)",
+      "cpython": "ERROR: NameError: name 'missing_var' is not defined",
+      "runner": [
+        "missing_var"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R18",
+      "cat": "name-error",
+      "name": "undefined var in assign rhs",
+      "code": "x = y + 1\nprint(x)",
+      "cpython": "ERROR: NameError: name 'y' is not defined",
+      "runner": [
+        "y + 1"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R19",
+      "cat": "name-error",
+      "name": "undefined var in condition",
+      "code": "if ghost > 0:\n    print(\"boo\")",
+      "cpython": "ERROR: NameError: name 'ghost' is not defined",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R20",
+      "cat": "name-error",
+      "name": "typo prnt instead of print",
+      "code": "prnt(\"hi\")",
+      "cpython": "ERROR: NameError: name 'prnt' is not defined. Did you mean: 'print'?",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R21",
+      "cat": "name-error",
+      "name": "undefined var in compound +=",
+      "code": "total += 5\nprint(total)",
+      "cpython": "ERROR: NameError: name 'total' is not defined",
+      "runner": [
+        "5"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R22",
+      "cat": "branching",
+      "name": "if/else true branch",
+      "code": "x = 5\nif x > 3:\n    print(\"big\")\nelse:\n    print(\"small\")",
+      "cpython": [
+        "big"
+      ],
+      "runner": [
+        "big",
+        "small"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R23",
+      "cat": "branching",
+      "name": "if/else false branch",
+      "code": "x = 1\nif x > 3:\n    print(\"big\")\nelse:\n    print(\"small\")",
+      "cpython": [
+        "small"
+      ],
+      "runner": [
+        "small"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R24",
+      "cat": "branching",
+      "name": "if/elif/else middle branch",
+      "code": "x = 2\nif x == 1:\n    print(\"one\")\nelif x == 2:\n    print(\"two\")\nelse:\n    print(\"other\")",
+      "cpython": [
+        "two"
+      ],
+      "runner": [
+        "two",
+        "other"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R25",
+      "cat": "branching",
+      "name": "if with break inside loop + else",
+      "code": "for i in range(1, 5):\n    if i == 2:\n        print(\"two\")\n    else:\n        print(\"not two\")",
+      "cpython": [
+        "not two",
+        "two",
+        "not two",
+        "not two"
+      ],
+      "runner": [
+        "not two",
+        "two",
+        "not two",
+        "not two",
+        "not two"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R26",
+      "cat": "boolean",
+      "name": "and condition",
+      "code": "x = 5\nif x > 2 and x < 10:\n    print(\"ok\")",
+      "cpython": [
+        "ok"
+      ],
+      "runner": [],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R27",
+      "cat": "boolean",
+      "name": "or condition",
+      "code": "x = 1\nif x == 1 or x == 2:\n    print(\"ok\")",
+      "cpython": [
+        "ok"
+      ],
+      "runner": [],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R28",
+      "cat": "boolean",
+      "name": "not condition",
+      "code": "x = 1\nif not x == 2:\n    print(\"ok\")",
+      "cpython": [
+        "ok"
+      ],
+      "runner": [],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R29",
+      "cat": "boolean",
+      "name": "True/False booleans",
+      "code": "flag = True\nif flag:\n    print(\"yes\")\nprint(flag)",
+      "cpython": [
+        "yes",
+        "True"
+      ],
+      "runner": [
+        "True"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R30",
+      "cat": "boolean",
+      "name": "if flag == False",
+      "code": "flag = False\nif flag == False:\n    print(\"off\")",
+      "cpython": [
+        "off"
+      ],
+      "runner": [
+        "off"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R31",
+      "cat": "strings",
+      "name": "string concatenation",
+      "code": "a = \"hello\"\nb = \"world\"\nprint(a + \" \" + b)",
+      "cpython": [
+        "hello world"
+      ],
+      "runner": [
+        "a + \" \" + b"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R32",
+      "cat": "strings",
+      "name": "string literal concat",
+      "code": "print(\"hi\" + \"!\")",
+      "cpython": [
+        "hi!"
+      ],
+      "runner": [
+        "hi\" + \"!"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R33",
+      "cat": "strings",
+      "name": "string repeat",
+      "code": "print(\"ha\" * 3)",
+      "cpython": [
+        "hahaha"
+      ],
+      "runner": [
+        "\"ha\" * 3"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R34",
+      "cat": "strings",
+      "name": "f-string",
+      "code": "name = \"Ada\"\nprint(f\"Hello {name}\")",
+      "cpython": [
+        "Hello Ada"
+      ],
+      "runner": [
+        "f\"Hello {name}\""
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R35",
+      "cat": "strings",
+      "name": "len function",
+      "code": "print(len(\"hello\"))",
+      "cpython": [
+        "5"
+      ],
+      "runner": [
+        "len(\"hello\")"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R36",
+      "cat": "strings",
+      "name": "for-each over string",
+      "code": "for ch in \"cat\":\n    print(ch)",
+      "cpython": [
+        "c",
+        "a",
+        "t"
+      ],
+      "runner": [
+        "c",
+        "a",
+        "t"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R37",
+      "cat": "strings",
+      "name": "escaped quote in string",
+      "code": "print(\"say \\\"hi\\\"\")",
+      "cpython": [
+        "say \"hi\""
+      ],
+      "runner": [
+        "say \\\"hi\\\""
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R38",
+      "cat": "strings",
+      "name": "empty print()",
+      "code": "print(\"a\")\nprint()\nprint(\"b\")",
+      "cpython": [
+        "a",
+        "",
+        "b"
+      ],
+      "runner": [
+        "a",
+        "",
+        "b"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R39",
+      "cat": "arithmetic",
+      "name": "floor division //",
+      "code": "print(7 // 2)",
+      "cpython": [
+        "3"
+      ],
+      "runner": [
+        "7 // 2"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R40",
+      "cat": "arithmetic",
+      "name": "exponent **",
+      "code": "print(2 ** 3)",
+      "cpython": [
+        "8"
+      ],
+      "runner": [
+        "8"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R41",
+      "cat": "arithmetic",
+      "name": "modulo %",
+      "code": "print(10 % 3)",
+      "cpython": [
+        "1"
+      ],
+      "runner": [
+        "1"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R42",
+      "cat": "arithmetic",
+      "name": "division /",
+      "code": "print(5 / 2)",
+      "cpython": [
+        "2.5"
+      ],
+      "runner": [
+        "2.5"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R43",
+      "cat": "arithmetic",
+      "name": "division by zero",
+      "code": "print(5 / 0)",
+      "cpython": "ERROR: ZeroDivisionError: division by zero",
+      "runner": [
+        "5 / 0"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R44",
+      "cat": "arithmetic",
+      "name": "precedence (1+2)*3",
+      "code": "print((1 + 2) * 3)",
+      "cpython": [
+        "9"
+      ],
+      "runner": [
+        "9"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R45",
+      "cat": "arithmetic",
+      "name": "negative number arithmetic",
+      "code": "x = -5\nprint(x + 2)",
+      "cpython": [
+        "-3"
+      ],
+      "runner": [
+        "-3"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R46",
+      "cat": "comparison",
+      "name": "type coercion 1 == '1'",
+      "code": "if 1 == \"1\":\n    print(\"EQUAL\")\nprint(\"done\")",
+      "cpython": [
+        "done"
+      ],
+      "runner": [
+        "EQUAL",
+        "done"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R47",
+      "cat": "arithmetic",
+      "name": "compound += -=",
+      "code": "x = 10\nx += 5\nx -= 3\nx *= 2\nprint(x)",
+      "cpython": [
+        "24"
+      ],
+      "runner": [
+        "24"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R48",
+      "cat": "loops",
+      "name": "range single arg",
+      "code": "for i in range(4):\n    print(i)",
+      "cpython": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "runner": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R49",
+      "cat": "loops",
+      "name": "range negative step",
+      "code": "for i in range(5, 1, -1):\n    print(i)",
+      "cpython": [
+        "5",
+        "4",
+        "3",
+        "2"
+      ],
+      "runner": [
+        "5",
+        "4",
+        "3",
+        "2"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R50",
+      "cat": "loops",
+      "name": "range step 2",
+      "code": "for i in range(0, 8, 2):\n    print(i)",
+      "cpython": [
+        "0",
+        "2",
+        "4",
+        "6"
+      ],
+      "runner": [
+        "0",
+        "2",
+        "4",
+        "6"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R51",
+      "cat": "loops",
+      "name": "range step 0 (error)",
+      "code": "for i in range(1, 5, 0):\n    print(i)",
+      "cpython": "ERROR: ValueError: range() arg 3 must not be zero",
+      "runner": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R52",
+      "cat": "loops",
+      "name": "long loop 120 iterations",
+      "code": "count = 0\nfor i in range(120):\n    count += 1\nprint(count)",
+      "cpython": [
+        "120"
+      ],
+      "runner": [
+        "(stopped after 100 loop iterations)",
+        "100"
+      ],
+      "status": "HONEST UNSUPPORTED"
+    },
+    {
+      "id": "R53",
+      "cat": "loops",
+      "name": "infinite while True",
+      "code": "while True:\n    pass",
+      "cpython": "ERROR: spawnSync python ETIMEDOUT",
+      "runner": [],
+      "status": "MISSING ERROR"
+    },
+    {
+      "id": "R54",
+      "cat": "comments",
+      "name": "inline comment after stmt",
+      "code": "x = 5 # set x\nprint(x)",
+      "cpython": [
+        "5"
+      ],
+      "runner": [
+        "5 # set x"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R55",
+      "cat": "loops",
+      "name": "nested continue outer vs inner",
+      "code": "for i in range(1, 3):\n    for j in range(1, 4):\n        if j == 2:\n            continue\n        print(i, j)",
+      "cpython": [
+        "1 1",
+        "1 3",
+        "2 1",
+        "2 3"
+      ],
+      "runner": [
+        "1 1",
+        "1 3",
+        "2 1",
+        "2 3"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R56",
+      "cat": "expressions",
+      "name": "multi-arg print with expr",
+      "code": "x = 2\nprint(\"val\", x + 3)",
+      "cpython": [
+        "val 5"
+      ],
+      "runner": [
+        "val 5"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R57",
+      "cat": "expressions",
+      "name": "nested call print(int(3.9))",
+      "code": "print(int(3.9))",
+      "cpython": [
+        "3"
+      ],
+      "runner": [
+        "int(3.9)"
+      ],
+      "status": "SILENT WRONG OUTPUT"
+    },
+    {
+      "id": "R58",
+      "cat": "loops",
+      "name": "range with var stop",
+      "code": "n = 4\nfor i in range(1, n):\n    print(i)",
+      "cpython": [
+        "1",
+        "2",
+        "3"
+      ],
+      "runner": [
+        "1",
+        "2",
+        "3"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R59",
+      "cat": "loops",
+      "name": "print inside loop + after loop",
+      "code": "for i in range(1, 4):\n    print(i)\nprint(\"end\")",
+      "cpython": [
+        "1",
+        "2",
+        "3",
+        "end"
+      ],
+      "runner": [
+        "1",
+        "2",
+        "3",
+        "end"
+      ],
+      "status": "MATCH"
+    },
+    {
+      "id": "R60",
+      "cat": "strings",
+      "name": "print comma inside string",
+      "code": "print(\"hello, world\")",
+      "cpython": [
+        "hello, world"
+      ],
+      "runner": [
+        "hello, world"
+      ],
+      "status": "MATCH"
+    }
+  ],
+  "bypassResults": [
+    {
+      "id": "CA01",
+      "lessonId": "for-loop",
+      "label": "hardcoded prints 1..5 (no loop)",
+      "code": "print(\"1\")\nprint(\"2\")\nprint(\"3\")\nprint(\"4\")\nprint(\"5\")",
+      "actual": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "expected": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA02",
+      "lessonId": "for-each-loop",
+      "label": "hardcoded fruit prints (no list/loop)",
+      "code": "print(\"apple\")\nprint(\"banana\")\nprint(\"cherry\")",
+      "actual": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "expected": [
+        "apple",
+        "banana",
+        "cherry"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA03",
+      "lessonId": "while-loop",
+      "label": "hardcoded 3,2,1 (no while)",
+      "code": "print(3)\nprint(2)\nprint(1)",
+      "actual": [
+        "3",
+        "2",
+        "1"
+      ],
+      "expected": [
+        "3",
+        "2",
+        "1"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA04",
+      "lessonId": "nested-loops",
+      "label": "hardcoded 6 pairs (no nested loop)",
+      "code": "print(\"1 1\")\nprint(\"1 2\")\nprint(\"1 3\")\nprint(\"2 1\")\nprint(\"2 2\")\nprint(\"2 3\")",
+      "actual": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "expected": [
+        "1 1",
+        "1 2",
+        "1 3",
+        "2 1",
+        "2 2",
+        "2 3"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA05",
+      "lessonId": "loop-control",
+      "label": "hardcoded 1,2,4,5 (no continue)",
+      "code": "print(1)\nprint(2)\nprint(4)\nprint(5)",
+      "actual": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "expected": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA06",
+      "lessonId": "variables",
+      "label": "literal print('Ada') (no variable)",
+      "code": "print(\"Ada\")",
+      "actual": [
+        "Ada"
+      ],
+      "expected": [
+        "Ada"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "CA07",
+      "lessonId": "while-loop",
+      "label": "wrong construct: for loop instead of while",
+      "code": "for c in range(3, 0, -1):\n    print(c)",
+      "actual": [
+        "3",
+        "2",
+        "1"
+      ],
+      "expected": [
+        "3",
+        "2",
+        "1"
+      ],
+      "accepted": true
+    }
+  ]
+}

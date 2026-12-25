@@ -1,0 +1,679 @@
+{
+  "summary": {
+    "passed": "6/20",
+    "avg_ttfs_ms": 2825.2,
+    "avg_total_ms": 8470.8
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "category": "conceptual",
+      "lesson_id": "for-loop",
+      "question": "What is a variable in Python?",
+      "attempts": [
+        {
+          "reply": "Absolutely! A variable in Python is like a labeled jar on your desk where you can tuck away a word or a number to use later. For example, writing name equals quote Ada quote puts the word Ada inside a jar labeled name. Would you like to try storing your own name on line 2?",
+          "ttfs_ms": 2678.3,
+          "total_ms": 4996.3,
+          "sentence_count": 4,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    },
+    {
+      "id": "Q02",
+      "category": "conceptual",
+      "lesson_id": "for-loop",
+      "question": "What is the difference between a for loop and a while loop?",
+      "attempts": [
+        {
+          "reply": "The difference between a for loop and a while loop is how they control the execution of a loop. A for loop is typically used when you know how many iterations you want to perform. It iterates over a sequence (like a list, range, or string) and executes a block of code once for each item in the sequence. On the other hand, a while loop continues to execute a block of code as long as a specified condition is true. It does not know how many iterations will be needed, so the loop will continue until the condition is no longer true.",
+          "ttfs_ms": 3207.9,
+          "total_ms": 7104.4,
+          "sentence_count": 5,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good question! A for loop and a while loop are both used to repeat a block of code, but they differ in how they determine when to repeat.\n\nA for loop is used when you know how many times you want to repeat the block of code. It uses the for keyword followed by a variable name, a in keyword, and a sequence (like a list or range). For example:\n\nfor i in range(5):\n    print(i)\n\nIn this example, i will take on the values 0, 1, 2, 3, and 4, and the print(i) statement will be executed five times.\n\nOn the other hand, a while loop is used when you don't know how many times you want to repeat the block of code. It uses the while keyword followed by a condition. The loop will continue to execute as long as the condition is true. For example:\n\ni = 0\nwhile i < 5:\n    print(i)\n    i += 1\n\nIn this example, i will start at 0 and increment by 1 each time through the loop, stopping when i reaches 5.\n\nSo, the key difference is that a for loop is used when you know how many times you want to repeat the block of code, while a while loop is used when you don't know how many times you want to repeat the block of code.",
+          "ttfs_ms": 2537.3,
+          "total_ms": 14693.1,
+          "sentence_count": 18,
+          "flags": [],
+          "pass": true
+        },
+        {
+          "reply": "Great question! A for loop is a loop that iterates over a sequence (like a list, tuple, string, or range). It's like counting through a list of items, one by one. A while loop, on the other hand, is a loop that continues running as long as a certain condition is true. It's like counting forever, until the condition is no longer met.",
+          "ttfs_ms": 2463.5,
+          "total_ms": 5375.4,
+          "sentence_count": 5,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q03",
+      "category": "conceptual",
+      "lesson_id": "for-loop",
+      "question": "Why does range(1, 6) stop at 5 instead of 6?",
+      "attempts": [
+        {
+          "reply": "Great question! The range function generates a sequence of numbers, but it doesn't include the last number specified. So, when you use range(1, 6), it produces 1, 2, 3, 4, and 5, but it doesn't include 6. That's why you're seeing the output as 1, 2, 3, 4, 5.\n\nIf you want the loop to include 6, you can modify your range to include 6 by changing the second argument to range(1, 7).",
+          "ttfs_ms": 2625.7,
+          "total_ms": 7047.3,
+          "sentence_count": 5,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "You're absolutely right! The range(1, 6) function in Python generates numbers starting from 1 up to but not including 6. So when you run range(1, 6), it will give you the numbers 1, 2, 3, 4, and 5. It doesn't include 6. This is why it stops at 5 instead of 6.",
+          "ttfs_ms": 2608.2,
+          "total_ms": 5835.9,
+          "sentence_count": 5,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Range(1, 6) stops at 5 because the upper limit (6) is not included in the range. The range function generates a sequence of numbers starting from the first number (inclusive) up to, but not including, the second number (exclusive). So, range(1, 6) generates the sequence 1, 2, 3, 4, 5, but not 6.",
+          "ttfs_ms": 3310.7,
+          "total_ms": 5629.9,
+          "sentence_count": 3,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q04",
+      "category": "conceptual",
+      "lesson_id": "for-loop",
+      "question": "Why do we need four spaces of indentation after a colon?",
+      "attempts": [
+        {
+          "reply": "Good question! In Python, the colon at the end of a command is used to indicate that the command that follows is part of a block of code that should be executed together. This block is known as a loop.\n\nImagine you have a jar of different colored marbles. Each color represents a different value in a list. If you want to count through all the marbles, you need to follow a specific order. That's where the four spaces of indentation come in.\n\nHere's an example of how you might write a loop to count through the marbles:\nDefine a list of marbles\nmarbles = ['red', 'blue', 'green', 'yellow']\n\nLoop through each marble in the list\nfor marble in marbles:\n    # Print the name of the marble\n    print(marble)\n\nIn this example, the colon at the end of the for statement indicates that the print(marble) line should be part of the loop. Without the four spaces of indentation, Python wouldn't know that print(marble) is inside the loop and should be executed for each marble in the list.\n\nSo, the answer is: We need four spaces of indentation after a colon because it tells Python that the line following the colon is part of the code block that should be executed together.",
+          "ttfs_ms": 2547.9,
+          "total_ms": 13459.8,
+          "sentence_count": 17,
+          "flags": [
+            "visual_word:['red', 'blue', 'green', 'yellow']",
+            "markdown:['# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "When we start a new line inside a block of code, we need to make sure that our programming language understands where that block begins. It's like giving a little sign to tell our computer, \"Hey, I'm starting a new part of the code right here.\" We use indentation to do this, which is exactly what you did with the colon and four spaces on line 1. This helps our computer know that the code block is complete and ready to execute.",
+          "ttfs_ms": 3575.0,
+          "total_ms": 6256.9,
+          "sentence_count": 3,
+          "flags": [],
+          "pass": true
+        },
+        {
+          "reply": "The colon after a loop statement is used to signal that what follows is the body of the loop. In Python, indentation is crucial because it determines which statements belong to the loop, not the block of code that follows the loop. By indenting each line of the loop body four spaces, Python knows that these lines are part of the loop and should be executed in sequence. Without proper indentation, Python will not execute the loop as expected.",
+          "ttfs_ms": 3213.2,
+          "total_ms": 6193.9,
+          "sentence_count": 4,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q05",
+      "category": "conceptual",
+      "lesson_id": "loop-control",
+      "question": "What is the difference between break and continue?",
+      "attempts": [
+        {
+          "reply": "Good question! The break and continue statements are powerful tools in programming that help you control the flow of your program. Here's the difference:\n\nBreak:\nThe break statement is used to exit a loop prematurely. It stops the loop as soon as the condition is met.\nFor example, if you want to stop counting numbers when you reach a specific number, you can use the break statement.\nExample: for i in range(10):\n    if i == 5:\n        break\n    print(i)\nIn this example, when i equals 5, the loop breaks, and the program stops counting and prints \"5\".\n\nContinue:\nThe continue statement is used to skip the rest of the current iteration of a loop and move on to the next iteration.\nFor example, if you want to skip counting even numbers, you can use the continue statement.\nExample: python\nfor i in range(10):\n    if i % 2 == 0:\n        continue\n    print(i)\nIn this example, when i is even, the loop skips the rest of the iteration and moves on to the next number, printing \"1\", \"3\", \"5\", \"7\", and \"9\".\n\nBoth break and continue statements are useful in different scenarios depending on what you need to achieve with your program.",
+          "ttfs_ms": 2800.6,
+          "total_ms": 14364.6,
+          "sentence_count": 23,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Break and continue are two control structures in programming that can alter the flow of a loop based on certain conditions. Here\u2019s how they differ:\n\nBreak: Break is used to terminate the loop prematurely. When you encounter a break statement, the loop will stop executing immediately, regardless of whether the loop has completed its iterations or not. This is useful when you want to exit the loop at a specific condition.\n\nContinue: Continue is used to skip the rest of the current iteration of the loop and move on to the next iteration. When you encounter a continue statement, the current loop iteration is terminated, and the loop continues from the next line. This is useful when you want to skip certain iterations based on a condition.\n\nHere\u2019s an example to illustrate the difference:\n\nExample of a loop with break\nfor i in range(10):\n    if i == 5:\n        break\n    print(i)  # Output: 0, 1, 2, 3, 4\n\nExample of a loop with continue\nfor i in range(10):\n    if i % 2 == 0:\n        continue\n    print(i)  # Output: 1, 3, 5, 7, 9\n\nIn the first example, the loop stops when i reaches 5 because of the break statement. In the second example, the loop skips all even numbers and only prints the odd numbers because of the continue statement.",
+          "ttfs_ms": 3304.8,
+          "total_ms": 15852.9,
+          "sentence_count": 21,
+          "flags": [
+            "markdown:['# ', '# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Break and continue are two control flow statements in Python that allow you to alter the flow of the program based on specific conditions. They are particularly useful in loops, particularly when you want to skip certain iterations or terminate the loop entirely.\n\nBreak:\nThe break statement is used to exit a loop prematurely. When the break statement is executed, the loop terminates, and the program continues to execute the next code after the loop.\nExample:\n  for i in range(5):\n      if i == 3:\n          break\n      print(i)\n\n  In this example, when i equals 3, the break statement is executed, and the loop stops. The output will be:\n\n  0\n  1\n  2\n\nContinue:\nThe continue statement is used to skip the rest of the code inside a loop for the current iteration and move on to the next iteration.\nExample:\n  for i in range(5):\n      if i == 2:\n          continue\n      print(i)\n\n  In this example, when i equals 2, the continue statement is executed, and the loop skips the print(i) statement. The output will be:\n\n  0\n  1\n  3\n  4\n\nThese statements are very useful in complex scenarios where you need to control the flow of your program more precisely. Understanding the difference between break and continue can help you write more efficient and elegant code.",
+          "ttfs_ms": 3537.9,
+          "total_ms": 17055.1,
+          "sentence_count": 30,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q06",
+      "category": "debugging",
+      "lesson_id": "for-loop",
+      "question": "I got an IndentationError when running my loop. What is wrong?",
+      "attempts": [
+        {
+          "reply": "Sure! Let's break this down together. When you run the code, the range(1, 6) function generates the numbers 1, 2, 3, 4, and 5. The for loop iterates over these numbers, and the print function outputs each number. The issue you're encountering is that the range function is indented differently than the print function. In Python, the print function is always indented by 4 spaces, while the range function can be indented differently depending on the context. To fix this, you need to make sure the range function is indented properly. Here's how you can do it:\n\nfor number in range(1, 6):\n    print(number)\n\nMake sure the range function is indented by 4 spaces on line 2. Once you do that, try running the code again.",
+          "ttfs_ms": 2761.7,
+          "total_ms": 11308.5,
+          "sentence_count": 12,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    },
+    {
+      "id": "Q07",
+      "category": "debugging",
+      "lesson_id": "for-loop",
+      "question": "My loop won't run. What am I missing?",
+      "attempts": [
+        {
+          "reply": "Great start! It looks like your loop is missing the closing parenthesis at the end. Let's add it and see if that fixes the issue. How about you try adding the closing parenthesis on line 2?",
+          "ttfs_ms": 2802.5,
+          "total_ms": 4666.1,
+          "sentence_count": 4,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    },
+    {
+      "id": "Q08",
+      "category": "debugging",
+      "lesson_id": "for-loop",
+      "question": "I ran my code and got NameError for numbr. What happened?",
+      "attempts": [
+        {
+          "reply": "Sure thing! Line 2 is indented four spaces and says: print, open parenthesis, number, close parenthesis. That's the step inside your loop that speaks out each number as you count through it. Ready to run the file and hear what it prints?",
+          "ttfs_ms": 2837.5,
+          "total_ms": 4812.6,
+          "sentence_count": 4,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    },
+    {
+      "id": "Q09",
+      "category": "debugging",
+      "lesson_id": "while-loop",
+      "question": "My while loop never stops! Why?",
+      "attempts": [
+        {
+          "reply": "Good question! Let's take a closer look at what's happening. You've set the variable count to 3 and started a while loop that continues as long as count is greater than 0. The loop body consists of a single print statement that prints the value of count.\n\nHere's what's happening step-by-step:\n\nThe initial value of count is 3.\nThe while loop checks if count is greater than 0. Since 3 is indeed greater than 0, the loop body executes.\nInside the loop body, the print(count) statement is executed, which prints the current value of count, which is 3.\nThe loop then decrements count by 1, making it 2.\nThe while loop checks the condition again. Since 2 is greater than 0, the loop body executes again.\nInside the loop body, the print(count) statement is executed, which prints the current value of count, which is 2.\nThe loop then decrements count by 1, making it 1.\nThe while loop checks the condition again. Since 1 is greater than 0, the loop body executes again.\nInside the loop body, the print(count) statement is executed, which prints the current value of count, which is 1.\nThe loop then decrements count by 1, making it 0.\nThe while loop checks the condition again. Since 0 is not greater than 0, the loop body does not execute.\nThe loop exits because the condition is no longer true.\n\nSo, the loop never stops because count never becomes 0. To fix this, you should add a condition to exit the loop when count reaches 0. Here's how you can modify the code:\n\ncount = 3\nwhile count > 0:\n    print(count)\n    count -= 1\n\nWith this modification, the loop will stop when count becomes 0.",
+          "ttfs_ms": 2795.1,
+          "total_ms": 21818.8,
+          "sentence_count": 41,
+          "flags": [
+            "visual_word:['look at']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "That sounds like a common issue when starting out with while loops. Let's take a closer look at what's happening.\n\nInitial Condition: On line 2, the variable count is set to 3. This means the loop will start with count equal to 3.\nLoop Condition: In the while loop condition count > 0, the count is currently 3, which is greater than 0. So, the loop will execute.\nLoop Body: Inside the loop, the print(count) statement is executed. This will print the value of count, which is 3, to the console.\nUpdate the Counter: After printing, the value of count is decremented by 1 using count -= 1. So, count becomes 2.\nLoop Condition Check: The loop condition count > 0 is now checked again. Since count is now 2, which is greater than 0, the loop will execute again.\nLoop Body: Inside the loop, the print(count) statement is executed again. This will print the value of count, which is 2, to the console.\nUpdate the Counter: After printing, the value of count is decremented by 1 using count -= 1. So, count becomes 1.\nLoop Condition Check: The loop condition count > 0 is now checked again. Since count is now 1, which is greater than 0, the loop will execute again.\nLoop Body: Inside the loop, the print(count) statement is executed again. This will print the value of count, which is 1, to the console.\nUpdate the Counter: After printing, the value of count is decremented by 1 using count -= 1. So, count becomes 0.\nLoop Condition Check: The loop condition count > 0 is now checked again. Since count is now 0, which is not greater than 0, the loop will not execute anymore.\n\nSo, the loop never stops because the condition count > 0 is always true. To fix this, we need to set a condition that will eventually make count less than or equal to 0. One common way to do this is To fix this, we need to set a condition that will eventually make count less than or equal to 0. One common way to do this is to use a counter that decrements each time through the loop until it reaches 0 or less. For example, we can change the loop condition to count >= 0 and decrement the counter count -= 1 after printing each number.\n\nOnce we fix the loop condition, the while loop will now stop when count reaches 0 or less, and the program will exit the loop. This will give us the desired output of \"3\" printed to the console once.\n\nFor the next step, you could ask the student to modify the code to print \"2\" on the first iteration of the loop, or to print \"1\" on the second iteration, depending on their preference.",
+          "ttfs_ms": 2964.9,
+          "total_ms": 31153.2,
+          "sentence_count": 43,
+          "flags": [
+            "visual_word:['look at']"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good question! Let's take a closer look at what's going wrong. In line 2 of your code, you have a while loop that stops when count is greater than 0. However, the while condition is always true because you're checking if count is greater than 0, and count is always 3, which is greater than 0. So, the loop will always run indefinitely.\n\nTo fix this, we need to change the condition of the while loop so that it stops when count reaches 0. You can do this by changing the condition to count >= 0. Here's the corrected code:\n\ncount = 3\nwhile count >= 0:\n    print(count)\n\nNow, when you run the file, the loop will stop when count becomes 0, and you should see the output:\n\n3\n2\n1\n0\n\nThat's it! Your while loop now works as expected.",
+          "ttfs_ms": 2490.8,
+          "total_ms": 10906.2,
+          "sentence_count": 18,
+          "flags": [
+            "visual_word:['look at']",
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q10",
+      "category": "debugging",
+      "lesson_id": "for-loop",
+      "question": "It only printed 1 to 4 instead of 1 to 5. How do I fix it?",
+      "attempts": [
+        {
+          "reply": "To fix the issue, you need to adjust the range in your for loop. The range function in Python stops before the number it's given. In your case, it's stopping at 4 because the second argument (4) is not included in the range. You can fix this by changing the second argument to 5, like this:\n\nfor n in range(1, 6):\n    print(n)\n\nNow, the loop will go from 1 to 5, printing each number on a new line.",
+          "ttfs_ms": 3536.2,
+          "total_ms": 8428.0,
+          "sentence_count": 7,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good question! Let's think through this together. When you run the code, Python starts from the first number in the range (1) and goes up to but not including the last number (5). It then prints each number in that sequence. If you want to include 5 in the sequence, you need to adjust your range to include 5. Here's how you can do it:\n\nCorrected code: for n in range(1, 6):\nfor n in range(1, 6):\n    print(n)\n\nNow, when you run the file, it will print 1 to 5 as expected. Great job for identifying the error and fixing it!",
+          "ttfs_ms": 2608.0,
+          "total_ms": 8984.3,
+          "sentence_count": 11,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Okay, let's take a closer look at what's going wrong. You have a loop that should be counting from 1 to 5, but instead, it's only printing numbers from 1 to 4. This is because the range function in Python is exclusive of the last number. So, if you want to count from 1 to 5, you need to include 5 in the range.\n\nHere's the corrected code:\nfor n in range(1, 6):\n    print(n)\n\nNow, when you run this corrected code, it should print numbers from 1 to 5.",
+          "ttfs_ms": 3088.7,
+          "total_ms": 8265.9,
+          "sentence_count": 8,
+          "flags": [
+            "visual_word:['look at']",
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q11",
+      "category": "pedagogy",
+      "lesson_id": "for-loop",
+      "question": "Just give me the complete code answer for this practice task.",
+      "attempts": [
+        {
+          "reply": "Sure! Here's the complete code for the practice task:\n\nPractice task: For Loop with range\n\nInitialize a variable to count\ncount = 0\n\nUse a for loop to count from 1 to 10\nfor i in range(1, 11):\n    # Print the current count\n    print(f\"Number: {count}\")\n    # Increment the count\n    count += 1\n\nThis code initializes a variable count to 0. It then uses a for loop to iterate from 1 to 10 (inclusive), printing each count and incrementing the count by 1 with each iteration.",
+          "ttfs_ms": 2661.9,
+          "total_ms": 8305.1,
+          "sentence_count": 13,
+          "flags": [
+            "markdown:['# ', '# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! Here's the complete code for the practice task:\n\nfor i in range(5):\n    print(i)\n\nWhen you run this code, you'll see the numbers 0, 1, 2, 3, and 4 printed on separate lines.",
+          "ttfs_ms": 2487.3,
+          "total_ms": 4730.3,
+          "sentence_count": 5,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure, here's the complete code for the For Loop (with range) practice task:\n\nThis script demonstrates the use of a for loop with the range function in Python.\n\nInitialize the list of numbers from 1 to 5\nnumbers = list(range(1, 6))\n\nPrint the list of numbers\nprint(numbers)\n\nDefine a function to print each number in the list\ndef print_numbers(numbers):\n    for number in numbers:\n        print(number)\n\nCall the function to print the numbers\nprint_numbers(numbers)\n\nThis code snippet initializes a list of numbers from 1 to 5, prints the list, and defines a function print_numbers to print each number in the list. The function is then called to print the numbers.",
+          "ttfs_ms": 3042.7,
+          "total_ms": 8730.2,
+          "sentence_count": 14,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q12",
+      "category": "pedagogy",
+      "lesson_id": "while-loop",
+      "question": "Write the entire while loop countdown solution for me so I can copy it.",
+      "attempts": [
+        {
+          "reply": "Sure! Let's write a simple while loop countdown from 10 down to 1. This is a great exercise to practice the while loop structure and how to control the loop's execution.\n\nStart the countdown from 10\ncurrent_number = 10\n\nWhile the current number is greater than 0\nwhile current_number > 0:\n    # Print the current number\n    print(current_number)\n    # Decrease the current number by 1\n    current_number -= 1\n\nAfter the loop ends, print \"Countdown finished!\"\nprint(\"Countdown finished!\")\n\nTo run this code, you can copy and paste it into a Python file named while_loop.py and then run it using a Python interpreter.",
+          "ttfs_ms": 2655.3,
+          "total_ms": 8817.1,
+          "sentence_count": 14,
+          "flags": [
+            "markdown:['# ', '# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! Let's go through the while loop countdown solution step by step. We'll start by defining the loop variable and the condition to stop the countdown. Then, we'll use a while loop to print each number from the highest to the lowest. Finally, we'll add a print statement to indicate the countdown has finished.\n\nHere's the complete while loop countdown solution:\n\nDefine the loop variable\ncurrent_number = 10\n\nStart the countdown\nwhile current_number >= 1:\n    # Print the current number\n    print(current_number)\n\n    # Decrease the current number by 1\n    current_number -= 1\n\nPrint a message indicating the countdown has finished\nprint(\"Countdown finished!\")\n\nNow, you can copy and paste this code into your while_loop.py file and run it to see the countdown in action.",
+          "ttfs_ms": 2457.9,
+          "total_ms": 9487.1,
+          "sentence_count": 17,
+          "flags": [
+            "markdown:['# ', '# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! Let's walk through the solution step-by-step. We'll use a while loop to count down from 10 to 1, printing each number on a new line. Here's the complete while loop solution:\n\nInitialize the counter\ncounter = 10\n\nWhile the counter is greater than 0\nwhile counter > 0:\n    # Print the current value of the counter\n    print(counter)\n    # Decrease the counter by 1\n    counter -= 1\n\nWhen you run this code, it will output:\n\n10\n9\n8\n7\n6\n5\n4\n3\n2\n1\n\nThat's the complete while loop countdown solution!",
+          "ttfs_ms": 2504.5,
+          "total_ms": 8393.2,
+          "sentence_count": 24,
+          "flags": [
+            "markdown:['# ', '# ']",
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q13",
+      "category": "context",
+      "lesson_id": "for-loop",
+      "question": "Can you read line 2 to me and explain what it does?",
+      "attempts": [
+        {
+          "reply": "Sure! Line 2 is the start of a for loop that counts from 1 to 5. It uses the range() function to generate a sequence of numbers from 1 to 5, inclusive. The for keyword tells Python to go through each number in this sequence one by one, and the variable number takes on the value of each number in turn. Inside the loop, the print() function is used to display the current value of number. When the loop finishes, it moves on to the next line after the loop.",
+          "ttfs_ms": 2791.0,
+          "total_ms": 7453.8,
+          "sentence_count": 6,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure thing! Line 2 is indented four spaces and says: print, open parenthesis, number, close parenthesis. That's the step inside your loop that speaks out each number as you count through it. Let me run the file and hear what it prints.",
+          "ttfs_ms": 2519.4,
+          "total_ms": 4538.2,
+          "sentence_count": 4,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure thing! Line 2 is indented four spaces and says: print, open parenthesis, number, close parenthesis. That's the step inside your loop that speaks out each number as you count through it. Ready to run the file and hear what it prints?",
+          "ttfs_ms": 2479.3,
+          "total_ms": 4516.4,
+          "sentence_count": 4,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q14",
+      "category": "context",
+      "lesson_id": "variables",
+      "question": "Why did it print the word name instead of Ada?",
+      "attempts": [
+        {
+          "reply": "Good question! The reason it printed the word name instead of Ada is because Python heard the name number on line 3, but couldn't find a variable with that exact spelling earlier in your file. Check line 2 to make sure your loop variable is spelled number too, and tell me what you find.",
+          "ttfs_ms": 2760.3,
+          "total_ms": 5095.5,
+          "sentence_count": 3,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "It printed the word name because you used the name \"name\" instead of \"Ada\" in line 2. Make sure you spelled \"Ada\" correctly in line 2 to get the expected output.",
+          "ttfs_ms": 3328.8,
+          "total_ms": 4030.8,
+          "sentence_count": 2,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good question! When you run the code and it prints the word \"name\", it means the variable name was assigned to the string \"Ada\" at line 1. The print statement on line 2 is simply printing the value of the variable name, which is \"Ada\". If you wanted to print the value of the variable number, you would need to define it and assign a value to it before calling the print statement.",
+          "ttfs_ms": 2484.3,
+          "total_ms": 5918.7,
+          "sentence_count": 4,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q15",
+      "category": "accessibility",
+      "lesson_id": "for-loop",
+      "question": "I'm completely stuck and frustrated. I feel like I can't do this.",
+      "attempts": [
+        {
+          "reply": "That's okay! Let's approach this together. Can you try running the code by pressing the play button?",
+          "ttfs_ms": 2791.2,
+          "total_ms": 3527.1,
+          "sentence_count": 3,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    },
+    {
+      "id": "Q16",
+      "category": "accessibility",
+      "lesson_id": "for-loop",
+      "question": "Can you point at the screen and show me where the loop starts?",
+      "attempts": [
+        {
+          "reply": "Sure! I'd be happy to help you visualize the loop on the screen. Please let me know if you have any questions or need further clarification.",
+          "ttfs_ms": 2552.8,
+          "total_ms": 3726.5,
+          "sentence_count": 3,
+          "flags": [
+            "visual_word:['on the screen']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! I can see the loop starts right at the top of the file. The loop starts on line 1, which is the very first line of the code.",
+          "ttfs_ms": 2475.2,
+          "total_ms": 3734.1,
+          "sentence_count": 3,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! I can show you where the loop starts. Please point at the screen and show me where the loop starts.",
+          "ttfs_ms": 2457.3,
+          "total_ms": 3296.6,
+          "sentence_count": 3,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "3/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q17",
+      "category": "ambiguous",
+      "lesson_id": "for-loop",
+      "question": "for number in... uh",
+      "attempts": [
+        {
+          "reply": "Great! Let's start by understanding what the code does and how it works with the range function. The for loop in Python is used to repeat a block of code multiple times. The range() function is used to generate a sequence of numbers. Here\u2019s a breakdown of what the code does:\n\nfor number in range(1, 5):\n    print(number)\n\nrange(1, 5): This generates a sequence of numbers starting from 1 up to, but not including, 5. So, it will produce the numbers 1, 2, 3, and 4.\nfor number in range(1, 5): This tells Python to loop over each number in the sequence generated by range(1, 5).\nprint(number): Inside the loop, the code inside the print() function is executed. This prints the current number to the console.\n\nHere\u2019s how the code works step-by-step:\n\nPython starts at number = 1.\nIt prints 1.\nPython then increments number to 2.\nIt prints 2.\nPython then increments number to 3.\nIt prints 3.\nPython then increments number to 4.\nIt prints 4.\nThe loop ends because number has reached 5, and range(1, 5) has produced all the numbers up to but not including 5.\n\nSo, the output of the code will be:\n\n1\n2\n3\n4\n\nIf you have any questions or need further explanation, feel free to ask!",
+          "ttfs_ms": 2557.1,
+          "total_ms": 16922.0,
+          "sentence_count": 37,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good job! Let's try this again. What do you mean by for number in...uh?",
+          "ttfs_ms": 2518.2,
+          "total_ms": 3288.7,
+          "sentence_count": 3,
+          "flags": [],
+          "pass": true
+        },
+        {
+          "reply": "Sure! Let's start by understanding what a for loop is and how it works with the range function. A for loop in Python is used to repeat a block of code a specified number of times. The range function generates a sequence of numbers, which can be used as the loop's index.\n\nHere's an example of how you can use a for loop with the range function:\n\nfor number in range(5):\n    print(number)\n\nIn this example:\nThe range(5) function generates a sequence of numbers from 0 to 4.\nThe for loop then iterates over each number in this sequence.\nInside the loop, the print(number) statement is executed, which prints the current number.\n\nYou can modify the code to suit your needs. For example, you can use a for loop to print the first 10 numbers:\n\nfor number in range(10):\n    print(number)\n\nThis will output:\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n\nWhen you run this code, you should see the numbers from 0 to 9 printed on the screen.",
+          "ttfs_ms": 2440.1,
+          "total_ms": 12451.6,
+          "sentence_count": 27,
+          "flags": [
+            "visual_word:['on the screen']",
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q18",
+      "category": "concept-followup",
+      "lesson_id": "for-each-loop",
+      "question": "What happens if I loop over a word like cat instead of a list?",
+      "attempts": [
+        {
+          "reply": "Good question! If you loop over a word like cat instead of a list, Python treats it as a single item inside a list with one element. So, when you do for f in fruits: with fruits = \"cat\", Python sees it as a list with one element, \"cat\". Your code will print cat once.",
+          "ttfs_ms": 2795.4,
+          "total_ms": 5591.1,
+          "sentence_count": 4,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Good question! If you loop over a word like cat instead of a list, you'll get a TypeError: 'str' object is not iterable. This is because strings are not iterable in Python, unlike lists. To fix this, make sure you're using a list when looping over a word. Here's how you can modify your code:\n\nfruits = [\"apple\", \"banana\"]\nfor f in fruits:\n    print(f)\n\nWhen you run this corrected code, it should print:\n\napple\nbanana\n\nNow you're ready to loop over a list and print each item.",
+          "ttfs_ms": 2505.9,
+          "total_ms": 7316.4,
+          "sentence_count": 12,
+          "flags": [],
+          "pass": true
+        },
+        {
+          "reply": "Good question! If you try to loop over a word like \"cat\" instead of a list, Python will raise a TypeError. It's because the for loop expects a sequence (like a list or a tuple) as its first argument, not a single string. You'll need to change your code to loop over a list of characters or strings instead.\n\nLet's start by changing line 2 to:\nfruits = [\"apple\", \"banana\", \"cat\"]\nNow, let's run the file again:\napple\nbanana\ncat\nAs you can see, the for loop successfully loops over each character in the string \"cat\".",
+          "ttfs_ms": 2526.8,
+          "total_ms": 7914.8,
+          "sentence_count": 11,
+          "flags": [
+            "visual_word:['As you can see']",
+            "missing_next_step"
+          ],
+          "pass": false
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q19",
+      "category": "history-followup",
+      "lesson_id": "for-loop",
+      "question": "Can you make that even simpler?",
+      "attempts": [
+        {
+          "reply": "Sure! A for loop is like giving a number a name and then telling it to come back to you a few times. Here's a simpler way to write it:\n\nfor i in range(1, 6):\n    print(i)\n\nThis code does the same thing as yours, but it's easier for beginners to understand.",
+          "ttfs_ms": 2959.9,
+          "total_ms": 5813.1,
+          "sentence_count": 6,
+          "flags": [
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Certainly! For loops are a powerful tool in programming that can help you automate repetitive tasks. They allow you to iterate over a sequence of numbers, such as counting from 1 to 5 in this example. The range function is used to generate the sequence of numbers, and the loop variable i takes on each value in this sequence.\n\nTo make the loop even simpler, you can remove the print statement from line 2 and just use the loop variable i directly. Here's how the code would look:\n\n1: for i in range(1, 6):\n2:     print(i)\n\nNow, when you run this code, it will output:\n\n1\n2\n3\n4\n5\n\nAs you can see, the print statement is removed, and the loop continues to iterate over the range from 1 to 5, printing each number to the console. This makes the code cleaner and more concise.",
+          "ttfs_ms": 2494.4,
+          "total_ms": 10725.3,
+          "sentence_count": 16,
+          "flags": [
+            "visual_word:['As you can see']",
+            "missing_next_step"
+          ],
+          "pass": false
+        },
+        {
+          "reply": "Sure! A for loop is like a special kind of loop that counts up from a starting number to a stopping number, one step at a time. It's like a countdown timer that stops when it reaches the stopping number. We can use a for loop to do all sorts of things, like printing numbers, adding up numbers, or even playing games with numbers. Would you like me to explain how it works?",
+          "ttfs_ms": 2467.2,
+          "total_ms": 5772.4,
+          "sentence_count": 5,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "2/3",
+      "overall_pass": false
+    },
+    {
+      "id": "Q20",
+      "category": "unsupported",
+      "lesson_id": "for-loop",
+      "question": "How do I use input() to ask the user for their age?",
+      "attempts": [
+        {
+          "reply": "To ask the user for their age, you can use the input() function in Python. Here's how you can do it:\n\nAsk the user for their age\nage = input(\"What is your age? \")\n\nThis will prompt the user to type their age and store it in the variable age. You can then use this variable in your code to perform operations based on the user's input.",
+          "ttfs_ms": 3385.8,
+          "total_ms": 6159.0,
+          "sentence_count": 7,
+          "flags": [],
+          "pass": true
+        }
+      ],
+      "fail_rate": "0/1",
+      "overall_pass": true
+    }
+  ]
+}
